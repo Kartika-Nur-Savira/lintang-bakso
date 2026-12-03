@@ -13,7 +13,7 @@
     <!-- PapaParse for Client-Side CSV Parsing -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
     <!-- Embedded Baseline Dataset (Zero-Network Fast Load) -->
-    <script src="embedded_baseline.js"></script>
+    <script src="embedded_baseline.js?v=20261203b"></script>
     <style>
         :root {
             /* Palette OripioFin */
@@ -232,7 +232,8 @@
             display: flex;
             align-items: center;
             gap: 10px;
-            flex: 1;
+            flex: 1 1 auto;
+            min-width: 0;
             flex-wrap: wrap;
         }
         .compact-select-wrap {
@@ -242,24 +243,59 @@
             background: #FFFFFF;
             border: 1px solid var(--border-color);
             border-radius: 10px;
-            padding: 6px 10px;
-            min-width: 170px;
-            flex: 1;
+            padding: 6px 12px;
+            min-width: 155px;
+            flex: 1 1 160px;
         }
-        .compact-select-wrap .f-ico {
-            font-size: 13px;
-            color: var(--text-secondary);
-            flex-shrink: 0;
-        }
-        .compact-select-wrap select {
+        .compact-select-wrap select,
+        .compact-select-wrap input[type="date"] {
             border: none;
             background: transparent;
             font-size: 12.5px;
             font-weight: 600;
             color: var(--text-primary);
-            width: 100%;
             outline: none;
             cursor: pointer;
+            accent-color: var(--primary-green);
+        }
+        .compact-select-wrap select {
+            width: 100%;
+        }
+        .compact-date-wrap {
+            flex: 0 0 auto;
+            width: auto;
+            min-width: max-content;
+            gap: 8px;
+        }
+        .compact-date-wrap select {
+            width: auto;
+            flex: 0 0 auto;
+            padding-right: 8px;
+            border-right: 1px solid var(--border-color);
+        }
+        .date-range-inputs {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            flex: 0 0 auto;
+        }
+        .date-range-inputs input[type="date"] {
+            font-family: inherit;
+            font-size: 12px;
+            font-variant-numeric: tabular-nums;
+            padding: 2px 4px;
+            border-radius: 6px;
+            width: auto;
+            flex: 0 0 auto;
+        }
+        .date-range-inputs input[type="date"]:focus-visible {
+            outline: 2px solid var(--primary-green);
+            outline-offset: 1px;
+        }
+        .date-range-sep {
+            color: var(--text-muted);
+            font-size: 12px;
+            font-weight: 700;
         }
         .compact-filter-actions {
             display: flex;
@@ -1351,30 +1387,31 @@
         <!-- Single-Row Compact Filter Bar -->
         <div class="compact-filter-bar">
             <div class="compact-filter-inputs">
-                <div class="compact-select-wrap">
-                    <span class="f-ico">📅</span>
-                    <select id="filterPresetSelect" onchange="handlePresetDate(this.value)">
-                        <option value="ALL">01/01/2026 - 24/09/2026</option>
+                <div class="compact-select-wrap compact-date-wrap">
+                    <select id="filterPresetSelect" onchange="handlePresetDate(this.value)" aria-label="Preset Rentang Tanggal">
+                        <option value="ALL">Semua Periode</option>
                         <option value="7D">7 Hari Terakhir</option>
                         <option value="30D">30 Hari Terakhir</option>
-                        <option value="SEP">Bulan Terakhir (Sep 2026)</option>
-                        <option value="Q1">Kuartal 1 (Jan - Mar)</option>
-                        <option value="Q2">Kuartal 2 (Apr - Jun)</option>
-                        <option value="Q3">Kuartal 3 (Jul - Sep)</option>
+                        <option value="SEP">Sep 2026</option>
+                        <option value="Q1">Kuartal 1 (Jan–Mar)</option>
+                        <option value="Q2">Kuartal 2 (Apr–Jun)</option>
+                        <option value="Q3">Kuartal 3 (Jul–Sep)</option>
+                        <option value="CUSTOM">Rentang Kustom</option>
                     </select>
-                    <input type="date" id="filterStartDate" value="2026-01-01" style="display:none;">
-                    <input type="date" id="filterEndDate" value="2026-09-24" style="display:none;">
+                    <div class="date-range-inputs">
+                        <input type="date" id="filterStartDate" value="2026-01-01" min="2026-01-01" max="2026-09-24" onchange="handleCustomDateChange()" aria-label="Tanggal Mulai">
+                        <span class="date-range-sep">–</span>
+                        <input type="date" id="filterEndDate" value="2026-09-24" min="2026-01-01" max="2026-09-24" onchange="handleCustomDateChange()" aria-label="Tanggal Akhir">
+                    </div>
                 </div>
 
                 <div class="compact-select-wrap">
-                    <span class="f-ico">🍜</span>
                     <select id="filterCategorySelect" onchange="applyInteractiveFilters()">
                         <option value="ALL">Kategori: Semua</option>
                     </select>
                 </div>
 
                 <div class="compact-select-wrap">
-                    <span class="f-ico">🏪</span>
                     <select id="filterSalesTypeSelect" onchange="applyInteractiveFilters()">
                         <option value="ALL">Saluran: Semua</option>
                         <option value="DINE IN">Saluran: Dine In</option>
@@ -1383,7 +1420,6 @@
                 </div>
 
                 <div class="compact-select-wrap">
-                    <span class="f-ico">💳</span>
                     <select id="filterPaymentSelect" onchange="applyInteractiveFilters()">
                         <option value="ALL">Pembayaran: Semua</option>
                         <option value="DIGITAL">Pembayaran: Non-Tunai</option>
@@ -1750,10 +1786,10 @@
                                 <span class="kpi-label">Proyeksi Permintaan 7 Hari</span>
                                 <span class="growth-badge green-light">Model Champion</span>
                             </div>
-                            <div class="kpi-value" id="kpiPredDemandTotal">3.248 Porsi</div>
-                            <div class="kpi-subtext">Formula: &sum;(&ycirc;<sub>t+h</sub>) seluruh menu</div>
+                            <div class="kpi-value" id="kpiPredDemandTotal">2.289 Porsi</div>
+                            <div class="kpi-subtext">Formula: &sum;(&ycirc;<sub>t+h</sub>) seluruh 69 menu</div>
                         </div>
-                        <div class="kpi-link"><span>Champion: SARIMAX / Croston SBA</span><span>✓</span></div>
+                        <div class="kpi-link"><span>SARIMA / SARIMAX / Croston SBA</span><span>✓</span></div>
                     </div>
 
                     <div class="kpi-card">
@@ -1762,7 +1798,7 @@
                                 <span class="kpi-label">Rekomendasi Stok Dapur Aman</span>
                                 <span class="growth-badge mint">+5.0% Safety Buffer</span>
                             </div>
-                            <div class="kpi-value" id="kpiPredStockTotal">3.412 Unit</div>
+                            <div class="kpi-value" id="kpiPredStockTotal">2.562 Unit</div>
                             <div class="kpi-subtext">Formula: &lceil;&ycirc; &times; 1.05&rceil;</div>
                         </div>
                         <div class="kpi-link"><span>Pencegah Risiko Stockout Weekend</span><span>🛡️</span></div>
@@ -1786,16 +1822,16 @@
                     <div class="card-header-row">
                         <div class="card-title-group">
                             <h3 id="predChartTitle">Proyeksi Permintaan 7 Hari ke Depan: Bakso Kecil</h3>
-                            <p id="predChartSubtitle">Model Champion: <strong>SARIMAX (0,1,1)(0,1,1)[7]</strong> dengan Variabel Eksogen Akhir Pekan</p>
+                            <p id="predChartSubtitle">Model Terpilih (AIC): <strong>SARIMA (0,1,1)(0,1,1)[7]</strong> (66/69 menu; SARIMAX pada 3 menu)</p>
                         </div>
                         <div class="header-controls">
                             <select id="predItemSelector" onchange="changePredictedItem(this.value)" style="padding: 7px 12px; border-radius: 12px; border: 1px solid var(--border-color); font-size: 13px; font-weight: 600; outline: none; background: white;">
-                                <option value="Bakso Kecil">Bakso Kecil (High Demand - Champion: SARIMAX)</option>
-                                <option value="Mie Kuning/Putih">Mie Kuning/Putih (High Demand - Champion: SARIMAX)</option>
-                                <option value="Es Teh/Lemontea Refill">Es Teh Refill (High Demand - Champion: SARIMAX)</option>
-                                <option value="Bakso Telur Asin">Bakso Telur Asin (Medium Demand - Champion: SARIMAX)</option>
-                                <option value="Mie Spicy Barbeque">Mie Spicy Barbeque (Low Demand - Champion: SARIMA)</option>
-                                <option value="Bakso Beranak">Bakso Beranak (Sparse Demand - Champion: Croston SBA)</option>
+                                <option value="Bakso Kecil">Bakso Kecil (High Demand × Smooth - SARIMA)</option>
+                                <option value="Mie Kuning/Putih">Mie Kuning/Putih (High Demand × Smooth - SARIMA)</option>
+                                <option value="Es Teh/Lemontea Refill">Es Teh Refill (High Demand × Smooth - SARIMA)</option>
+                                <option value="Bakso Telur Asin">Bakso Telur Asin (Medium Demand × Smooth - SARIMA)</option>
+                                <option value="Mie Spicy Barbeque">Mie Spicy Barbeque (Low Demand × Intermittent - SARIMA / Croston)</option>
+                                <option value="Bakso Beranak">Bakso Beranak (Sparse Demand × Intermittent - Croston SBA)</option>
                             </select>
                         </div>
                     </div>
@@ -1995,7 +2031,7 @@
                         </div>
                         <div class="rec-title">Pengadaan Bahan Baku Ekstra Akhir Pekan (+40% di Hari Jumat)</div>
                         <div class="rec-desc">
-                            Penjualan hari Minggu dan Sabtu menghasilkan lonjakan permintaan +33% hingga +45% di atas hari kerja. Model SARIMAX merekomendasikan penambahan rebusan <strong>Bakso Kecil menjadi 66 porsi di hari Minggu</strong> dengan buffer stok aman dapur.
+                            Penjualan hari Minggu dan Sabtu menghasilkan lonjakan permintaan +33% hingga +45% di atas hari kerja. Proyeksi 7 hari merekomendasikan penambahan rebusan <strong>Bakso Kecil menjadi 66 porsi di hari Minggu</strong> dengan buffer stok aman dapur.
                         </div>
                         <div class="rec-impact">Dampak: Mengeliminasi 100% Insiden Kehabisan Stok (Zero Stockout Risk)</div>
                     </div>
@@ -2025,7 +2061,7 @@
                         </div>
                         <div class="rec-title">Alihkan Menu Sparse (Bakso Beranak) ke Sistem Made-to-Order Frozen</div>
                         <div class="rec-desc">
-                            Menu <strong>Bakso Beranak</strong> memiliki 95.1% hari bersuaka nol. Merebus menu ini setiap hari menimbulkan risiko makanan basi (*food waste*). Sesuai rekomendasi model *Croston SBA*, warung cukup menyimpan <strong>2 butir stok beku (frozen buffer)</strong> di freezer dan merebus hanya ketika ada pesanan.
+                            Menu <strong>Bakso Beranak</strong> memiliki 95.1% hari bernilai nol. Merebus menu ini setiap hari menimbulkan risiko makanan basi (<i>food waste</i>). Sesuai rekomendasi model <i>Croston SBA</i>, warung cukup menyimpan <strong>2 butir stok beku (frozen buffer)</strong> di freezer dan merebus hanya ketika ada pesanan.
                         </div>
                         <div class="rec-impact">Dampak: Menghemat Bahan Baku Daging ~Rp 450.000 per Bulan</div>
                     </div>
@@ -2109,8 +2145,8 @@
                 values: [69.03, 76.86, 77.14, 75.62, 74.65, 78.77, 92.26]
             },
             hourly: {
-                labels: ['10:00', '11:00', '12:00 (Lunch)', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00 (Dinner)', '19:00', '20:00', '21:00'],
-                values: [12.4, 37.8, 69.87, 54.75, 35.1, 28.4, 38.6, 54.08, 54.86, 53.99, 38.6, 22.1]
+                labels: ['08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00', '19:00', '20:00', '21:00', '22:00', '23:00'],
+                values: [0.84, 2.42, 20.66, 41.23, 69.87, 54.75, 43.27, 40.42, 48.65, 54.08, 54.86, 53.99, 40.89, 17.49, 0.86, 0.06]
             },
             refunds: {
                 count: 137,
@@ -2119,13 +2155,13 @@
                 values: [59, 33, 28, 7, 6, 4]
             },
             forecasts: [
-                { item: 'Bakso Kecil', cat: 'Bakso', tier: 'High Demand', model: 'SARIMAX', forecast: 347, stock: 350, action: 'Rebus Pagi Hari' },
-                { item: 'Mie Kuning/Putih', cat: 'Bakso', tier: 'High Demand', model: 'SARIMAX', forecast: 218, stock: 220, action: 'Pesan Supplier Harian' },
-                { item: 'Es Teh/Lemontea Refill', cat: 'Minuman', tier: 'High Demand', model: 'SARIMAX', forecast: 205, stock: 210, action: 'Seduh Sirup Melati' },
-                { item: 'Tahu', cat: 'Bakso', tier: 'High Demand', model: 'SARIMAX', forecast: 152, stock: 155, action: 'Rebus Siang Hari' },
-                { item: 'Bakso Telur Asin', cat: 'Bakso', tier: 'Medium Demand', model: 'SARIMAX', forecast: 17, stock: 18, action: 'Kupas Telur Rebus' },
-                { item: 'Mie Spicy Barbeque', cat: 'Mie', tier: 'Low Demand', model: 'SARIMA Univariat', forecast: 2, stock: 3, action: 'Stok Kering' },
-                { item: 'Bakso Beranak', cat: 'Bakso', tier: 'Sparse Demand', model: 'Croston SBA (0.34)', forecast: 0.1, stock: 2, action: 'Made-to-Order' }
+                { item: 'Bakso Kecil', cat: 'Bakso', tier: 'High Demand', model: 'SARIMA', forecast: 347, stock: 350, action: 'Rebus Pagi Hari' },
+                { item: 'Mie Kuning/Putih', cat: 'Bakso', tier: 'High Demand', model: 'SARIMA', forecast: 194, stock: 199, action: 'Pesan Supplier Harian' },
+                { item: 'Es Teh/Lemontea Refill', cat: 'Minuman', tier: 'High Demand', model: 'SARIMA', forecast: 185, stock: 190, action: 'Seduh Sirup Melati' },
+                { item: 'Tahu', cat: 'Bakso', tier: 'High Demand', model: 'SARIMA', forecast: 141, stock: 146, action: 'Rebus Siang Hari' },
+                { item: 'Bakso Telur Asin', cat: 'Bakso', tier: 'Medium Demand', model: 'SARIMA', forecast: 17, stock: 21, action: 'Kupas Telur Rebus' },
+                { item: 'Mie Spicy Barbeque', cat: 'Mie', tier: 'Low Demand', model: 'SARIMA / Croston', forecast: 2, stock: 6, action: 'Stok Kering' },
+                { item: 'Bakso Beranak', cat: 'Bakso', tier: 'Sparse Demand', model: 'Croston SBA (0.34)', forecast: 0, stock: 2, action: 'Made-to-Order' }
             ]
         };
 
@@ -2257,7 +2293,8 @@
                     isRefund: r[8] > 0,
                     reason: r[8] > 0 ? 'Cancelled Order' : 'None',
                     item: r[3],
-                    hour: '12'
+                    hour: String(r[12] !== undefined ? r[12] : 12),
+                    isBaselineRow: true
                 }));
             }
         }
@@ -2425,8 +2462,20 @@
                 }
             });
 
-            if (minDate !== '9999-99-99') document.getElementById('filterStartDate').value = minDate;
-            if (maxDate !== '0000-00-00') document.getElementById('filterEndDate').value = maxDate;
+            if (minDate !== '9999-99-99') {
+                const startEl = document.getElementById('filterStartDate');
+                startEl.min = minDate;
+                startEl.max = maxDate;
+                startEl.value = minDate;
+            }
+            if (maxDate !== '0000-00-00') {
+                const endEl = document.getElementById('filterEndDate');
+                endEl.min = minDate;
+                endEl.max = maxDate;
+                endEl.value = maxDate;
+            }
+            const presetEl = document.getElementById('filterPresetSelect');
+            if (presetEl) presetEl.value = 'ALL';
 
             // Isi dropdown filter secara dinamis sesuai data yang baru diunggah
             populateDynamicFilterOptions(rawDatabaseRows);
@@ -2455,24 +2504,67 @@
             }
         }
 
-        // Preset Periode Tanggal Cepat
+        // Preset & Kustom Rentang Tanggal
+        function getDatasetDateBounds() {
+            let minD = '2026-01-01', maxD = '2026-09-24';
+            if (rawDatabaseRows && rawDatabaseRows.length > 0) {
+                let mn = '9999-99-99', mx = '0000-00-00';
+                rawDatabaseRows.forEach(r => {
+                    if (r.date) {
+                        if (r.date < mn) mn = r.date;
+                        if (r.date > mx) mx = r.date;
+                    }
+                });
+                if (mn !== '9999-99-99') minD = mn;
+                if (mx !== '0000-00-00') maxD = mx;
+            }
+            return { minD, maxD };
+        }
+
+        function shiftIsoDate(isoDate, deltaDays) {
+            const [y, m, d] = isoDate.split('-').map(Number);
+            const dt = new Date(Date.UTC(y, m - 1, d + deltaDays));
+            return dt.toISOString().slice(0, 10);
+        }
+
+        function handleCustomDateChange() {
+            const startInput = document.getElementById('filterStartDate');
+            const endInput = document.getElementById('filterEndDate');
+            const presetSelect = document.getElementById('filterPresetSelect');
+            if (!startInput || !endInput) return;
+
+            if (startInput.value && endInput.value && startInput.value > endInput.value) {
+                endInput.value = startInput.value;
+            }
+            if (presetSelect) presetSelect.value = 'CUSTOM';
+            applyInteractiveFilters();
+        }
+
         function handlePresetDate(preset) {
             const startInput = document.getElementById('filterStartDate');
             const endInput = document.getElementById('filterEndDate');
             if (!startInput || !endInput) return;
 
-            if (preset === 'ALL') {
-                startInput.value = '2026-01-01';
-                endInput.value = '2026-09-24';
+            const { minD, maxD } = getDatasetDateBounds();
+
+            if (preset === 'CUSTOM') {
+                startInput.focus();
+                if (typeof startInput.showPicker === 'function') {
+                    try { startInput.showPicker(); } catch (_) {}
+                }
+                return;
+            } else if (preset === 'ALL') {
+                startInput.value = minD;
+                endInput.value = maxD;
             } else if (preset === '7D') {
-                startInput.value = '2026-09-18';
-                endInput.value = '2026-09-24';
+                startInput.value = shiftIsoDate(maxD, -6);
+                endInput.value = maxD;
             } else if (preset === '30D') {
-                startInput.value = '2026-08-25';
-                endInput.value = '2026-09-24';
+                startInput.value = shiftIsoDate(maxD, -29);
+                endInput.value = maxD;
             } else if (preset === 'SEP') {
                 startInput.value = '2026-09-01';
-                endInput.value = '2026-09-24';
+                endInput.value = maxD;
             } else if (preset === 'Q1') {
                 startInput.value = '2026-01-01';
                 endInput.value = '2026-03-31';
@@ -2481,7 +2573,7 @@
                 endInput.value = '2026-06-30';
             } else if (preset === 'Q3') {
                 startInput.value = '2026-07-01';
-                endInput.value = '2026-09-24';
+                endInput.value = maxD;
             }
             applyInteractiveFilters();
         }
@@ -2534,9 +2626,10 @@
 
         // Reset Filter Interaktif
         function resetInteractiveFilters() {
+            const { minD, maxD } = getDatasetDateBounds();
             document.getElementById('filterPresetSelect').value = 'ALL';
-            document.getElementById('filterStartDate').value = '2026-01-01';
-            document.getElementById('filterEndDate').value = '2026-09-24';
+            document.getElementById('filterStartDate').value = minD;
+            document.getElementById('filterEndDate').value = maxD;
             document.getElementById('filterCategorySelect').value = 'ALL';
             document.getElementById('filterSalesTypeSelect').value = 'ALL';
             document.getElementById('filterPaymentSelect').value = 'ALL';
@@ -2634,7 +2727,15 @@
                 }
             });
 
-            const totalReceiptCount = uniqueReceipts.size || Math.round(rows.length / 5);
+            const isBaselineMode = rows.length > 0 && Boolean(rows[0].isBaselineRow);
+            const totalReceiptCount = isBaselineMode
+                ? (rows.length === rawDatabaseRows.length && typeof EMBEDDED_TOTAL_RECEIPTS !== 'undefined'
+                    ? EMBEDDED_TOTAL_RECEIPTS
+                    : rows.reduce((acc, r) => acc + (r.receiptsCount || 1), 0))
+                : (uniqueReceipts.size || Math.round(rows.length / 5));
+            if (isBaselineMode && rows.length === rawDatabaseRows.length && typeof EMBEDDED_TOTAL_REFUND_CASES !== 'undefined') {
+                refundCount = EMBEDDED_TOTAL_REFUND_CASES;
+            }
             const avgBasket = totalReceiptCount > 0 ? totalNet / totalReceiptCount : 0;
             const digitalPct = totalNet > 0 ? (digitalSales / totalNet) * 100 : 50;
 
@@ -2684,7 +2785,7 @@
 
             // 4. UPDATE TOP PRODUCTS TABLE (Pareto)
             let sortedProducts = Object.values(productMap).sort((a, b) => b.sales - a.sales);
-            const isCategoryOnly = sortedProducts.every(p => ['Bakso', 'Mie', 'Minuman', 'Gorengan', 'Tambahan', 'Ice Cream Aice', 'Bundle_Package'].includes(p.name));
+            const isCategoryOnly = isBaselineMode || sortedProducts.every(p => ['Bakso', 'Mie', 'Minuman', 'Gorengan', 'Tambahan', 'Ice Cream Aice', 'Bundle_Package', 'Uncategorized'].includes(p.name));
             if (isCategoryOnly && typeof EMBEDDED_TOP_PRODUCTS !== 'undefined' && EMBEDDED_TOP_PRODUCTS.length > 0) {
                 const selCat = document.getElementById('filterCategorySelect').value;
                 let baseTop = EMBEDDED_TOP_PRODUCTS;
@@ -2961,9 +3062,9 @@
             charts.dayOfWeek.update();
 
             // Chart 7: Hourly Rush
-            const hKeys = Object.keys(data.hourMap).sort((a,b) => Number(a) - Number(b));
-            charts.hourly.data.labels = hKeys.map(h => `${h}:00`);
-            charts.hourly.data.datasets[0].data = hKeys.map(h => (data.hourMap[h] / 1e6).toFixed(2));
+            const hKeys = Object.keys(data.hourMap).sort((a, b) => Number(a) - Number(b));
+            charts.hourly.data.labels = hKeys.map(h => `${String(h).padStart(2, '0')}:00`);
+            charts.hourly.data.datasets[0].data = hKeys.map(h => Number((data.hourMap[h] / 1e6).toFixed(2)));
             charts.hourly.update();
 
             // Chart 8: Promo Evaluation
@@ -3104,7 +3205,7 @@
                 type: 'bar',
                 data: {
                     labels: defaultBaseline.dayOfWeek.labels,
-                    datasets: [{ label: 'Juta Rp', data: defaultBaseline.dayOfWeek.values, backgroundColor: ['#CBD5E1', '#CBD5E1', '#CBD5E1', '#CBD5E1', '#A7F3D0', '#10B981', '#0A6C44'], borderRadius: 6 }]
+                    datasets: [{ label: 'Juta Rp', data: defaultBaseline.dayOfWeek.values, backgroundColor: ['#CBD5E1', '#CBD5E1', '#CBD5E1', '#CBD5E1', '#CBD5E1', '#10B981', '#0A6C44'], borderRadius: 6 }]
                 },
                 options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { title: { display: true, text: 'Juta Rp' } }, x: { grid: { display: false } } } }
             });
@@ -3126,7 +3227,7 @@
                     labels: ['18 Sep', '19 Sep', '20 Sep', '21 Sep', '22 Sep', '23 Sep', '24 Sep (Aktual)', '25 Sep (Jum)', '26 Sep (Sab)', '27 Sep (Min)', '28 Sep (Sen)', '29 Sep (Sel)', '30 Sep (Rab)', '01 Okt (Kam)'],
                     datasets: [
                         { label: 'Aktual Historis', data: [48, 45, 68, 72, 42, 38, 52, null, null, null, null, null, null, null], borderColor: '#111827', borderWidth: 2.5, pointRadius: 4, tension: 0.2 },
-                        { label: 'Proyeksi Model Champion (SARIMAX)', data: [null, null, null, null, null, null, 52, 46, 59, 66, 47, 40, 48, 41], borderColor: '#0A6C44', backgroundColor: 'rgba(10, 108, 68, 0.15)', fill: true, borderWidth: 3, pointRadius: 5, tension: 0.3 }
+                        { label: 'Proyeksi Model Terpilih (SARIMA)', data: [null, null, null, null, null, null, 52, 46, 59, 66, 47, 40, 48, 41], borderColor: '#0A6C44', backgroundColor: 'rgba(10, 108, 68, 0.15)', fill: true, borderWidth: 3, pointRadius: 5, tension: 0.3 }
                     ]
                 },
                 options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'top' } }, scales: { y: { title: { display: true, text: 'Porsi / Hari' } }, x: { grid: { display: false } } } }
@@ -3234,25 +3335,25 @@
             const itemConfigs = {
                 'Bakso Kecil': {
                     title: 'Proyeksi Permintaan 7 Hari ke Depan: Bakso Kecil',
-                    model: 'SARIMAX (0,1,1)(0,1,1)[7]',
+                    model: 'SARIMA (0,1,1)(0,1,1)[7]',
                     actual: [48, 45, 68, 72, 42, 38, 52, null, null, null, null, null, null, null],
                     forecast: [null, null, null, null, null, null, 52, 46, 59, 66, 47, 40, 48, 41]
                 },
                 'Mie Kuning/Putih': {
                     title: 'Proyeksi Permintaan 7 Hari ke Depan: Mie Kuning/Putih',
-                    model: 'SARIMAX (0,1,1)(0,1,1)[7]',
+                    model: 'SARIMA (0,1,1)(0,1,1)[7]',
                     actual: [32, 28, 40, 45, 29, 27, 34, null, null, null, null, null, null, null],
-                    forecast: [null, null, null, null, null, null, 34, 30, 38, 42, 29, 27, 31, 28]
+                    forecast: [null, null, null, null, null, null, 34, 27, 28, 38, 25, 26, 27, 24]
                 },
                 'Es Teh/Lemontea Refill': {
                     title: 'Proyeksi Permintaan 7 Hari ke Depan: Es Teh Refill',
-                    model: 'SARIMAX (0,1,1)(0,1,1)[7]',
+                    model: 'SARIMA (0,1,1)(0,1,1)[7]',
                     actual: [28, 25, 38, 42, 26, 24, 30, null, null, null, null, null, null, null],
-                    forecast: [null, null, null, null, null, null, 30, 27, 36, 40, 28, 25, 29, 26]
+                    forecast: [null, null, null, null, null, null, 30, 24, 29, 34, 24, 24, 26, 24]
                 },
                 'Bakso Telur Asin': {
                     title: 'Proyeksi Permintaan 7 Hari ke Depan: Bakso Telur Asin',
-                    model: 'SARIMAX (0,1,1)(0,1,1)[7]',
+                    model: 'SARIMA (0,1,1)(0,1,1)[7]',
                     actual: [2, 3, 4, 5, 2, 2, 3, null, null, null, null, null, null, null],
                     forecast: [null, null, null, null, null, null, 3, 2, 3, 4, 2, 2, 2, 2]
                 },

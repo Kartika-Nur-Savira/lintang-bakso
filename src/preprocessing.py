@@ -9,6 +9,67 @@ import numpy as np
 from typing import Tuple, Dict, List, Optional
 
 
+# Hari Libur Nasional Indonesia Tahun 2026 (SKB 3 Menteri - known calendar events)
+INDONESIA_HOLIDAYS_2026 = frozenset({
+    "2026-01-01",  # Tahun Baru 2026
+    "2026-01-16",  # Isra Mikraj
+    "2026-02-17",  # Tahun Baru Imlek 2577
+    "2026-03-19",  # Hari Suci Nyepi
+    "2026-03-21",  # Idulfitri 1447H Hari 1
+    "2026-03-22",  # Idulfitri 1447H Hari 2
+    "2026-04-03",  # Wafat Yesus Kristus
+    "2026-04-05",  # Paskah
+    "2026-05-01",  # Hari Buruh Internasional
+    "2026-05-14",  # Kenaikan Yesus Kristus
+    "2026-05-27",  # Iduladha 1447H
+    "2026-05-31",  # Waisak 2570 BE
+    "2026-06-01",  # Hari Lahir Pancasila
+    "2026-06-16",  # 1 Muharam 1448H
+    "2026-08-17",  # Kemerdekaan RI
+    "2026-08-25",  # Maulid Nabi Muhammad SAW
+    "2026-12-25",  # Hari Raya Natal
+})
+
+EXOG_FEATURE_COLUMNS: List[str] = [
+    'is_weekend',
+    'is_open',
+    'is_holiday',
+    'day_Monday',
+    'day_Tuesday',
+    'day_Wednesday',
+    'day_Thursday',
+    'day_Saturday',
+]
+
+
+def build_exog_matrix(
+    dates: pd.DatetimeIndex,
+    is_open: Optional[pd.Series] = None,
+) -> pd.DataFrame:
+    """
+    Membentuk matriks variabel eksogen kalender berperingkat penuh (full-rank, bebas multikolinearitas)
+    dan bebas data leakage untuk dipakai bersama oleh SARIMAX dan LSTM Multivariate:
+    - is_weekend : 1 untuk Sabtu/Minggu, 0 lainnya
+    - is_open    : 1 untuk hari operasional buka, 0 untuk toko tutup
+    - is_holiday : 1 untuk Hari Libur Nasional Indonesia 2026 (SKB 3 Menteri), 0 lainnya
+    - day_*      : dummy Senin–Kamis & Sabtu (Jumat = referensi hari kerja, Minggu = is_weekend - day_Saturday)
+    """
+    idx = pd.DatetimeIndex(dates)
+    exog_df = pd.DataFrame(index=idx)
+    exog_df['is_weekend'] = idx.dayofweek.isin([5, 6]).astype(int)
+    if is_open is not None:
+        exog_df['is_open'] = pd.Series(is_open.values, index=idx).astype(int)
+    else:
+        exog_df['is_open'] = 1
+    exog_df['is_holiday'] = idx.strftime('%Y-%m-%d').isin(INDONESIA_HOLIDAYS_2026).astype(int)
+
+    day_names = idx.day_name()
+    for d in ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Saturday']:
+        exog_df[f'day_{d}'] = (day_names == d).astype(int)
+
+    return exog_df[EXOG_FEATURE_COLUMNS]
+
+
 def load_raw_data(filepath: str = "data/daily_item_demand.csv") -> pd.DataFrame:
     """
     Memuat dataset harian item demand dan memastikan tipe data sesuai standar.
@@ -84,28 +145,119 @@ def categorize_demand_tiers(df: pd.DataFrame) -> pd.DataFrame:
     return stats
 
 
+SBC_MODEL_ROUTING: Dict[str, str] = {
+    'Smooth': 'SARIMA / SARIMAX',
+    'Erratic': 'SARIMA / SARIMAX + Safety Buffer',
+    'Intermittent': 'Croston SBA / Made-to-Order',
+    'Lumpy': 'Croston SBA / Static Safety Stock',
+}
+
+
+def classify_adi_cv2(
+    df: pd.DataFrame,
+    target_col: str = 'qty_payment',
+    adi_threshold: float = 1.32,
+    cv2_threshold: float = 0.49,
+) -> pd.DataFrame:
+    """
+    Mengklasifikasikan produk berdasarkan kerangka Syntetos-Boylan-Croston (ADI-CV^2):
+    - ADI (Average Demand Interval) = jumlah hari toko buka / jumlah hari dengan permintaan > 0
+    - CV^2 (Squared Coefficient of Variation) = (std_nonzero / mean_nonzero)^2
+
+    Empat kuadran baku (Syntetos, Boylan & Croston, 2005):
+    - Smooth       : ADI < 1.32  dan CV^2 < 0.49
+    - Erratic      : ADI < 1.32  dan CV^2 >= 0.49
+    - Intermittent : ADI >= 1.32 dan CV^2 < 0.49
+    - Lumpy        : ADI >= 1.32 dan CV^2 >= 0.49
+    """
+    df_open = df[df['is_open'] == True].sort_values(['item_name', 'date'])
+    records: List[Dict] = []
+
+    for (item_name, category), grp in df_open.groupby(['item_name', 'category'], sort=False):
+        vals = grp[target_col].fillna(0.0).to_numpy(dtype=float)
+        n_open = len(vals)
+        nz_vals = vals[vals > 0.0]
+        n_nonzero = len(nz_vals)
+
+        if n_nonzero == 0:
+            adi = float('inf')
+            cv2 = 0.0
+        else:
+            adi = n_open / n_nonzero
+            mean_nz = float(np.mean(nz_vals))
+            std_nz = float(np.std(nz_vals, ddof=0))
+            cv2 = (std_nz / mean_nz) ** 2 if mean_nz > 0.0 else 0.0
+
+        if adi < adi_threshold and cv2 < cv2_threshold:
+            sbc_class = 'Smooth'
+        elif adi < adi_threshold and cv2 >= cv2_threshold:
+            sbc_class = 'Erratic'
+        elif adi >= adi_threshold and cv2 < cv2_threshold:
+            sbc_class = 'Intermittent'
+        else:
+            sbc_class = 'Lumpy'
+
+        records.append({
+            'item_name': item_name,
+            'category': category,
+            'n_open_days': int(n_open),
+            'n_nonzero_days': int(n_nonzero),
+            'adi': round(float(adi), 4) if np.isfinite(adi) else float('inf'),
+            'cv2': round(float(cv2), 4),
+            'sbc_class': sbc_class,
+            'recommended_model': SBC_MODEL_ROUTING[sbc_class],
+        })
+
+    return pd.DataFrame(records)
+
+
+def build_demand_segmentation(
+    df: pd.DataFrame,
+    target_col: str = 'qty_payment',
+    adi_threshold: float = 1.32,
+    cv2_threshold: float = 0.49,
+) -> pd.DataFrame:
+    """
+    Menggabungkan segmentasi volume/dampak bisnis (High/Medium/Low/Sparse)
+    dengan klasifikasi pola permintaan ADI-CV^2 (Smooth/Erratic/Intermittent/Lumpy)
+    untuk menghasilkan matriks prioritas BOM dan routing model forecasting.
+    """
+    tiers_df = categorize_demand_tiers(df)
+    sbc_df = classify_adi_cv2(
+        df,
+        target_col=target_col,
+        adi_threshold=adi_threshold,
+        cv2_threshold=cv2_threshold,
+    )
+    merged = tiers_df.merge(
+        sbc_df.drop(columns=['category']),
+        on='item_name',
+        how='left',
+    )
+    return merged
+
+
 def prepare_item_series(
     df: pd.DataFrame, 
     item_name: str, 
     target_col: str = 'qty_payment',
-    closed_handling: str = 'day_of_week_median'
+    closed_handling: str = 'day_of_week_median',
+    causal_impute: bool = True,
 ) -> Tuple[pd.Series, pd.DataFrame]:
     """
     Mengekstrak series target dan matriks fitur eksogen untuk 1 produk spesifik.
     
     Metodologi Penanganan Hari Toko Tutup (is_open == False):
     - Pada hari toko tutup, tidak ada aktivitas penjualan. Permintaan riil pelanggan tidak teramati.
-    - Untuk algoritma SARIMAX yang mensyaratkan time series kontinu beraturan tanpa NaN:
-      1. Jika closed_handling == 'day_of_week_median': Mengimputasi nilai NaN dengan median
-         hari yang sama (misal median hari Minggu untuk tanggal tutup Minggu), sehingga tidak
-         merusak pola musiman mingguan (s=7).
-      2. Jika closed_handling == 'zero': Mengisi dengan 0 (namun ini dapat memicu bias struktural).
-      3. Jika closed_handling == 'linear': Interpolasi linier antara hari sebelum dan sesudah.
+    - Untuk menjaga kontinuitas time series tanpa data leakage:
+      1. Jika closed_handling == 'day_of_week_median' dan causal_impute == True:
+         Setiap tanggal tutup t diimputasi memakai median hari yang sama HANYA dari observasi
+         sebelum t (idx < t & is_open), sehingga data periode uji masa depan tidak bocor.
+      2. Jika closed_handling == 'linear': Interpolasi linier (causal bfill/ffill bila non-causal).
+      3. Jika closed_handling == 'zero': Mengisi dengan 0.
       
-    Fitur Eksogen:
-    - is_weekend (biner 0/1)
-    - day_name one-hot encoding (Senin - Sabtu, Minggu sebagai acuan referensi untuk mencegah multicollinearity)
-    - is_open (biner 1/0)
+    Fitur Eksogen (full-rank, identik untuk SARIMAX & LSTM Multivariate):
+    - is_weekend, is_open, is_holiday, day_Monday..day_Thursday, day_Saturday
     """
     item_df = df[df['item_name'] == item_name].copy()
     item_df = item_df.sort_values('date').set_index('date')
@@ -116,12 +268,21 @@ def prepare_item_series(
     # Tangani hari tutup jika ada nilai NaN
     if target_series.isnull().any():
         if closed_handling == 'day_of_week_median':
-            item_df['dow'] = item_df.index.dayofweek
-            dow_medians = item_df[item_df['is_open'] == True].groupby('dow')[target_col].median()
-            for idx in target_series[target_series.isnull()].index:
-                d = idx.dayofweek
-                med_val = dow_medians.get(d, 0.0)
-                target_series.loc[idx] = med_val
+            if causal_impute:
+                for idx in target_series[target_series.isnull()].index:
+                    past_open = item_df.loc[(item_df.index < idx) & (item_df['is_open'] == True), target_col].dropna()
+                    same_dow = past_open[past_open.index.dayofweek == idx.dayofweek]
+                    if not same_dow.empty:
+                        target_series.loc[idx] = float(same_dow.median())
+                    elif not past_open.empty:
+                        target_series.loc[idx] = float(past_open.median())
+                    else:
+                        target_series.loc[idx] = 0.0
+            else:
+                item_df['dow'] = item_df.index.dayofweek
+                dow_medians = item_df[item_df['is_open'] == True].groupby('dow')[target_col].median()
+                for idx in target_series[target_series.isnull()].index:
+                    target_series.loc[idx] = dow_medians.get(idx.dayofweek, 0.0)
         elif closed_handling == 'linear':
             target_series = target_series.interpolate(method='time').bfill().ffill()
         elif closed_handling == 'zero':
@@ -130,15 +291,8 @@ def prepare_item_series(
     # Pastikan frekuensi harian eksplisit
     target_series = target_series.asfreq('D')
     
-    # Matriks Fitur Eksogen
-    exog_df = pd.DataFrame(index=item_df.index)
-    exog_df['is_weekend'] = item_df['is_weekend'].astype(int)
-    exog_df['is_open'] = item_df['is_open'].astype(int)
-    
-    # One-hot dummy untuk hari dalam seminggu (drop_first=True untuk mencegah dummy variable trap)
-    day_dummies = pd.get_dummies(item_df['day_name'], prefix='day', drop_first=True, dtype=int)
-    exog_df = pd.concat([exog_df, day_dummies], axis=1)
-    exog_df = exog_df.asfreq('D')
+    # Matriks Fitur Eksogen yang identik & bebas multikolinearitas
+    exog_df = build_exog_matrix(item_df.index, is_open=item_df['is_open']).asfreq('D')
     
     return target_series, exog_df
 
@@ -146,21 +300,8 @@ def prepare_item_series(
 def generate_future_exog(last_date: pd.Timestamp, horizon: int = 7) -> pd.DataFrame:
     """
     Menghasilkan matriks fitur eksogen untuk horizon prediksi 7 hari ke depan.
-    Seluruh fitur ini adalah kalender pasti (known future events), bebas dari data leakage.
-    Asumsi: Selama 7 hari ke depan, toko beroperasi normal (is_open = 1).
+    Seluruh fitur bersifat deterministik kalender (known future events), bebas data leakage.
+    Asumsi: Selama horizon ke depan, toko beroperasi normal (is_open = 1).
     """
     future_dates = pd.date_range(start=last_date + pd.Timedelta(days=1), periods=horizon, freq='D')
-    future_df = pd.DataFrame(index=future_dates)
-    future_df['day_name'] = future_dates.day_name()
-    future_df['is_weekend'] = future_dates.dayofweek.isin([5, 6]).astype(int)
-    future_df['is_open'] = 1  # Operasional normal ke depan
-    
-    # One-hot encoding yang identik dengan exog_df historis
-    # Kolom hari: Monday, Saturday, Sunday, Thursday, Tuesday, Wednesday (drop_first=Friday)
-    # Kita buat dummy eksplisit agar kolom konsisten
-    days = ['Monday', 'Saturday', 'Sunday', 'Thursday', 'Tuesday', 'Wednesday']
-    for d in days:
-        future_df[f'day_{d}'] = (future_df['day_name'] == d).astype(int)
-        
-    cols_to_keep = ['is_weekend', 'is_open'] + [f'day_{d}' for d in days if f'day_{d}' in future_df.columns]
-    return future_df[cols_to_keep]
+    return build_exog_matrix(future_dates, is_open=None)

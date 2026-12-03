@@ -13,6 +13,11 @@ import pandas as pd
 import numpy as np
 import altair as alt
 import os
+import json
+from pathlib import Path
+
+from bom_engine import BOMEngine
+from src.preprocessing import load_raw_data, build_demand_segmentation
 
 # Konfigurasi Halaman Streamlit
 st.set_page_config(
@@ -605,8 +610,17 @@ def clean_column_names(df):
     return df.rename(columns=mapping)
 
 @st.cache_data
-def load_and_preprocess_data(file_source):
-    df = pd.read_csv(file_source)
+def load_and_preprocess_data(file_source, filename: str = ""):
+    if filename.lower().endswith((".xlsx", ".xls")):
+        try:
+            df = pd.read_excel(file_source)
+        except ImportError as exc:
+            raise ImportError(
+                "Library 'openpyxl' belum terpasang untuk membaca file Excel (.xlsx). "
+                "Instal 'openpyxl' atau unggah file berformat .csv."
+            ) from exc
+    else:
+        df = pd.read_csv(file_source)
     df = clean_column_names(df)
 
     col_map = {
@@ -621,7 +635,10 @@ def load_and_preprocess_data(file_source):
         'payment_method': next((c for c in ['paymentmethod', 'payment', 'pembayaran'] if c in df.columns), None),
         'sales_type': next((c for c in ['salestype', 'channel', 'tipe'] if c in df.columns), None),
         'datetime': next((c for c in ['datetime', 'date', 'tanggal'] if c in df.columns), None),
-        'time': next((c for c in ['time', 'jam'] if c in df.columns), None)
+        'time': next((c for c in ['time', 'jam'] if c in df.columns), None),
+        'is_refund': next((c for c in ['isrefund'] if c in df.columns), None),
+        'event_type': next((c for c in ['eventtype'] if c in df.columns), None),
+        'reason_of_refund': next((c for c in ['reasonofrefund', 'reasonraw'] if c in df.columns), None),
     }
 
     df['gross_sales'] = pd.to_numeric(df[col_map['gross_sales']], errors='coerce').fillna(0) if col_map['gross_sales'] else 0.0
@@ -633,26 +650,78 @@ def load_and_preprocess_data(file_source):
         zero_mask = (df['net_sales'] == 0) & (df['gross_sales'] > 0)
         df.loc[zero_mask, 'net_sales'] = df.loc[zero_mask, 'gross_sales'] - df.loc[zero_mask, 'discounts'] - df.loc[zero_mask, 'refunds']
     else:
-        df['net_sales'] = df['gross_sales'] - df['discounts'] - df['refunds']
+        df['net_sales'] = df['gross_sales'] - df.loc[:, 'discounts'] - df['refunds']
 
-    df['quantity'] = pd.to_numeric(df[col_map['quantity']], errors='coerce').fillna(1) if col_map['quantity'] else 1
-    df['category'] = df[col_map['category']] if col_map['category'] else 'Bakso'
-    df['item_name'] = df[col_map['item_name']] if col_map['item_name'] else 'Menu'
-    df['receipt_number'] = df[col_map['receipt_number']] if col_map['receipt_number'] else df.index.astype(str)
-    df['payment_method'] = df[col_map['payment_method']] if col_map['payment_method'] else 'Cash'
-    df['sales_type'] = df[col_map['sales_type']] if col_map['sales_type'] else 'DINE IN'
+    df['quantity'] = pd.to_numeric(df[col_map['quantity']], errors='coerce').fillna(0) if col_map['quantity'] else 1
+    df['category'] = df[col_map['category']].fillna('Lainnya').astype(str).str.strip() if col_map['category'] else 'Bakso'
+    df['item_name'] = df[col_map['item_name']].fillna('Menu').astype(str).str.strip() if col_map['item_name'] else 'Menu'
+    df['receipt_number'] = df[col_map['receipt_number']].astype(str) if col_map['receipt_number'] else df.index.astype(str)
+    df['payment_method'] = df[col_map['payment_method']].fillna('Cash').astype(str).str.strip() if col_map['payment_method'] else 'Cash'
+    df['sales_type'] = df[col_map['sales_type']].fillna('DINE IN').astype(str).str.strip() if col_map['sales_type'] else 'DINE IN'
+
+    # Keluarkan seluruh struk uji coba "0-Nagih" bila ada (sesuai aturan cleaning)
+    nagih_receipts = df.loc[df['category'] == '0-Nagih', 'receipt_number'].unique()
+    if len(nagih_receipts) > 0:
+        df = df[~df['receipt_number'].isin(nagih_receipts)].copy()
+
+    if col_map['is_refund']:
+        df['is_refund'] = df[col_map['is_refund']].astype(str).str.lower().isin(['true', '1', 'yes'])
+    elif col_map['event_type']:
+        df['is_refund'] = df[col_map['event_type']].astype(str).str.lower().eq('refund')
+    else:
+        df['is_refund'] = df['refunds'] > 0
+
+    df['reason_of_refund'] = (
+        df[col_map['reason_of_refund']].fillna('Tidak Ada').astype(str).str.strip()
+        if col_map['reason_of_refund'] else 'Tidak Ada'
+    )
 
     if col_map['datetime']:
-        df['datetime'] = pd.to_datetime(df[col_map['datetime']], errors='coerce')
+        dt_col = col_map['datetime']
+        if col_map['time'] and dt_col != col_map['time']:
+            combined = df[dt_col].astype(str).str.strip() + " " + df[col_map['time']].astype(str).str.strip()
+            df['datetime'] = pd.to_datetime(combined, dayfirst=True, errors='coerce')
+        else:
+            df['datetime'] = pd.to_datetime(df[dt_col], errors='coerce')
+            if df['datetime'].isna().mean() > 0.5:
+                df['datetime'] = pd.to_datetime(df[dt_col], dayfirst=True, errors='coerce')
         df['year_month'] = df['datetime'].dt.strftime('%Y-%m')
         df['day_name'] = df['datetime'].dt.day_name()
         df['hour'] = df['datetime'].dt.hour
     else:
+        df['datetime'] = pd.NaT
         df['year_month'] = '2026-09'
         df['day_name'] = 'Monday'
         df['hour'] = 12
 
     return df
+
+
+@st.cache_data
+def load_forecast_artifacts():
+    fc_path = Path("outputs/forecast_7_days.csv")
+    eval_path = Path("outputs/evaluation_results.csv")
+    params_path = Path("outputs/best_model_parameters.csv")
+    dem_path = Path("data/daily_item_demand.csv")
+
+    fc_df = pd.read_csv(fc_path) if fc_path.exists() else pd.DataFrame()
+    eval_df = pd.read_csv(eval_path) if eval_path.exists() else pd.DataFrame()
+    params_df = pd.read_csv(params_path) if params_path.exists() else pd.DataFrame()
+    if dem_path.exists():
+        dem_df = load_raw_data(str(dem_path))
+        seg_df = build_demand_segmentation(dem_df)
+    else:
+        dem_df = pd.DataFrame()
+        seg_df = pd.DataFrame()
+    return fc_df, eval_df, params_df, dem_df, seg_df
+
+
+@st.cache_resource
+def load_bom_engine():
+    seed_dir = Path("data/seed")
+    if (seed_dir / "ingredients.csv").exists() and (seed_dir / "menus.csv").exists():
+        return BOMEngine.from_csv_dir(seed_dir)
+    return None
 
 def render_html(raw_html: str):
     """Render HTML via st.markdown without leading indentation so Markdown never parses it as code blocks."""
@@ -741,13 +810,20 @@ if "uploaded_csv_bytes" not in st.session_state:
 
 default_path = "data/processed/sales_final.csv"
 if st.session_state["uploaded_csv_bytes"] is not None:
-    df_raw = load_and_preprocess_data(st.session_state["uploaded_csv_bytes"])
-    data_label = st.session_state["uploaded_csv_name"]
+    try:
+        df_raw = load_and_preprocess_data(
+            st.session_state["uploaded_csv_bytes"],
+            st.session_state["uploaded_csv_name"] or "",
+        )
+        data_label = st.session_state["uploaded_csv_name"]
+    except Exception as exc:
+        st.error(f"Gagal memproses file unggahan: {exc}")
+        st.stop()
 elif os.path.exists(default_path):
-    df_raw = load_and_preprocess_data(default_path)
+    df_raw = load_and_preprocess_data(default_path, default_path)
     data_label = "sales_final.csv"
 else:
-    st.error("Data default tidak ditemukan. Silakan unggah file CSV melalui tombol Upload CSV.")
+    st.error("Data default tidak ditemukan. Silakan unggah file CSV/XLSX melalui tombol Upload.")
     st.stop()
 
 # ==============================================================================
@@ -756,9 +832,9 @@ else:
 MODULE_META = {
     "01. Overview": ("Overview", "Ringkasan performa finansial Warung Bakso Lintang"),
     "02. Sales Analytics": ("Sales Analytics", "Analisis performa penjualan berdasarkan hari, jam operasional, dan Pareto produk"),
-    "03. Predictive Analytics": ("Predictive Analytics", "Prediksi kebutuhan produk & model champion SARIMAX, SARIMA Univariat, dan Croston SBA"),
+    "03. Predictive Analytics": ("Predictive Analytics", "Proyeksi 7 hari ke depan (SARIMA/SARIMAX & ADI–CV²) serta Kalkulator Belanja BOM SSoT v3.0"),
     "04. Promotion & Refund": ("Promotion & Refund", "Evaluasi efektivitas promo, diskon, dan kasus refund kasir"),
-    "05. Recommendations": ("Recommendations", "Rekomendasi operasional & strategi berbasis data untuk Warung Bakso Lintang"),
+    "05. Recommendations": ("Recommendations", "Rekomendasi operasional & strategi berbasis metrik aktual Warung Bakso Lintang"),
 }
 mod_title, mod_sub = MODULE_META.get(active_mod_clean, (active_mod_clean, ""))
 
@@ -772,15 +848,15 @@ with h_right:
     hb1, hb2 = st.columns([2.2, 0.85])
     with hb1:
         if hasattr(st, "popover"):
-            with st.popover("☁ Upload CSV", use_container_width=True):
-                up = st.file_uploader("Pilih file CSV penjualan baru", type=["csv"], key="csv_up_pop")
+            with st.popover("☁ Upload Data", use_container_width=True):
+                up = st.file_uploader("Pilih file CSV/XLSX penjualan baru", type=["csv", "xlsx", "xls"], key="csv_up_pop")
                 if up is not None:
                     st.session_state["uploaded_csv_bytes"] = up
                     st.session_state["uploaded_csv_name"] = up.name
                     st.rerun()
         else:
-            with st.expander("☁ Upload CSV"):
-                up = st.file_uploader("Pilih file CSV penjualan baru", type=["csv"], key="csv_up_exp")
+            with st.expander("☁ Upload Data"):
+                up = st.file_uploader("Pilih file CSV/XLSX penjualan baru", type=["csv", "xlsx", "xls"], key="csv_up_exp")
                 if up is not None:
                     st.session_state["uploaded_csv_bytes"] = up
                     st.session_state["uploaded_csv_name"] = up.name
@@ -850,12 +926,12 @@ st.sidebar.markdown(f"""
 </div>
 """, unsafe_allow_html=True)
 
-# Shared Metrics
+# Shared Metrics (pisahkan kuantitas terjual vs refund)
 total_net = df['net_sales'].sum()
 total_gross = df['gross_sales'].sum()
 total_disc = df['discounts'].sum()
 total_ref = df['refunds'].sum()
-total_qty = df['quantity'].sum()
+total_qty = df.loc[~df['is_refund'], 'quantity'].sum()
 receipt_count = df['receipt_number'].nunique()
 avg_basket = total_net / receipt_count if receipt_count > 0 else 0
 
@@ -1078,7 +1154,7 @@ elif active_mod_clean == "02. Sales Analytics":
             day_order = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
             day_df = (df.groupby('day_name')['net_sales'].sum().reindex(day_order).fillna(0) / 1e6).reset_index()
             day_df.columns = ['day_name', 'net_jt']
-            day_df['is_weekend'] = day_df['day_name'].isin(['Friday', 'Saturday', 'Sunday'])
+            day_df['is_weekend'] = day_df['day_name'].isin(['Saturday', 'Sunday'])
             chart_day = alt.Chart(day_df).mark_bar(
                 cornerRadiusTopLeft=6,
                 cornerRadiusTopRight=6
@@ -1140,7 +1216,7 @@ elif active_mod_clean == "02. Sales Analytics":
             </div>
         </div>
         """)
-        product_summary = df.groupby(['item_name', 'category']).agg(
+        product_summary = df.loc[~df['is_refund']].groupby(['item_name', 'category']).agg(
             total_porsi=('quantity', 'sum'),
             total_omzet=('net_sales', 'sum')
         ).reset_index()
@@ -1150,53 +1226,246 @@ elif active_mod_clean == "02. Sales Analytics":
         st.dataframe(top10[['item_name', 'category', 'total_porsi', 'total_omzet_rp', 'share_omzet']], use_container_width=True)
 
 # ==============================================================================
-# MODUL 03: PREDICTIVE ANALYTICS
+# MODUL 03: PREDICTIVE ANALYTICS (DATA-DRIVEN + BOM ENGINE)
 # ==============================================================================
 elif active_mod_clean == "03. Predictive Analytics":
-    render_html("""
-    <div class="info-banner-green">
-        💡 <b>Model Champion Terpilih:</b> <b>SARIMAX</b> (High &amp; Medium Demand), <b>SARIMA Univariat</b> (Low Demand), dan <b>Croston SBA</b> (Sparse Demand).
-    </div>
-    """)
+    fc_df, eval_df, params_df, dem_df, seg_df = load_forecast_artifacts()
+    bom_engine = load_bom_engine()
 
-    pred_col1, pred_col2 = st.columns(2)
-    with pred_col1:
-        st.markdown(render_kpi_card(
-            "📈", "Total Proyeksi Permintaan (7 Hari)",
-            "3.120 Porsi",
-            "Estimasi kebutuhan penjualan 7 hari ke depan",
-            pill_text="+15% Lonjakan Akhir Pekan",
-            hero=True, visual_type="sparkline"
-        ), unsafe_allow_html=True)
-    with pred_col2:
-        st.markdown(render_kpi_card(
-            "🛡️", "Rekomendasi Safety Buffer",
-            "3.276 Unit",
-            "Stok aman operasional untuk mencegah kehabisan bahan",
-            pill_text="+5% Buffer Mencegah Stockout",
-            visual_type="sparkline"
-        ), unsafe_allow_html=True)
+    if fc_df.empty:
+        st.warning("File outputs/forecast_7_days.csv belum tersedia. Jalankan Notebook 05 untuk menghasilkan proyeksi.")
+    else:
+        total_fc_rounded = int(fc_df['forecast_rounded'].sum())
+        total_fc_safe = int(fc_df['forecast_safe_stock'].sum())
+        buffer_diff = total_fc_safe - total_fc_rounded
+        min_fc_date = fc_df['date'].min()
+        max_fc_date = fc_df['date'].max()
+        n_fc_items = fc_df['item_name'].nunique()
+        model_counts = fc_df.groupby('model_used')['item_name'].nunique().to_dict() if 'model_used' in fc_df.columns else {}
+        model_badge_str = " | ".join(f"{k}: {v}" for k, v in model_counts.items()) if model_counts else "Out-of-Sample"
 
-    st.markdown("<div style='height: 16px;'></div>", unsafe_allow_html=True)
-    with st.container(border=True):
-        render_html("""
-        <div class="chart-card-header">
-            <div>
-                <div class="chart-card-title">📋 Tabel Rekomendasi Stok Harian per Kategori Demand</div>
-                <div class="chart-card-sub">Panduan persiapan bahan baku dapur berbasis forecast model champion</div>
-            </div>
+        if not seg_df.empty:
+            n_smooth_err = int(seg_df['sbc_class'].isin(['Smooth', 'Erratic']).sum())
+            n_int_lump = int(seg_df['sbc_class'].isin(['Intermittent', 'Lumpy']).sum())
+        else:
+            n_smooth_err, n_int_lump = 25, 44
+
+        render_html(f"""
+        <div class="info-banner-green">
+            💡 <b>Ringkasan Model Out-of-Sample &amp; ADI–CV²:</b> Seleksi model terbaik per produk menggunakan validasi <b>Rolling-Origin (4 Folds)</b>: {model_badge_str}. Dari sisi pola permintaan (<b>ADI–CV²</b>), terdapat <b>{n_smooth_err} produk Smooth/Erratic</b> dan <b>{n_int_lump} produk Intermittent/Lumpy</b>.
         </div>
         """)
-        rekom_data = pd.DataFrame([
-            {"Menu": "Bakso Kecil", "Kategori": "Bakso", "Demand Tier": "High Demand", "Model Champion": "SARIMAX", "Forecast 7 Hari": "347 Porsi", "Rekomendasi Stok": "350 Unit (+5%)", "Aksi Dapur": "Rebus Pagi Hari"},
-            {"Menu": "Mie Kuning/Putih", "Kategori": "Bakso", "Demand Tier": "High Demand", "Model Champion": "SARIMAX", "Forecast 7 Hari": "218 Porsi", "Rekomendasi Stok": "220 Unit (+5%)", "Aksi Dapur": "Pesan Supplier Harian"},
-            {"Menu": "Es Teh Refill", "Kategori": "Minuman", "Demand Tier": "High Demand", "Model Champion": "SARIMAX", "Forecast 7 Hari": "205 Porsi", "Rekomendasi Stok": "210 Unit (+5%)", "Aksi Dapur": "Seduh Sirup Melati"},
-            {"Menu": "Tahu", "Kategori": "Bakso", "Demand Tier": "High Demand", "Model Champion": "SARIMAX", "Forecast 7 Hari": "152 Porsi", "Rekomendasi Stok": "155 Unit (+5%)", "Aksi Dapur": "Rebus Siang Hari"},
-            {"Menu": "Bakso Telur Asin", "Kategori": "Bakso", "Demand Tier": "Medium Demand", "Model Champion": "SARIMAX", "Forecast 7 Hari": "17 Porsi", "Rekomendasi Stok": "18 Unit (+5%)", "Aksi Dapur": "Kupas Telur Rebus"},
-            {"Menu": "Mie Spicy Barbeque", "Kategori": "Mie", "Demand Tier": "Low Demand", "Model Champion": "SARIMA Univariat", "Forecast 7 Hari": "2 Porsi", "Rekomendasi Stok": "3 Unit (+5%)", "Aksi Dapur": "Stok Kering"},
-            {"Menu": "Bakso Beranak", "Kategori": "Bakso", "Demand Tier": "Sparse Demand", "Model Champion": "Croston SBA", "Forecast 7 Hari": "0.34 / hari", "Rekomendasi Stok": "2 Unit Buffer", "Aksi Dapur": "Made-to-Order Frozen"}
+
+        pred_col1, pred_col2, pred_col3 = st.columns(3)
+        with pred_col1:
+            st.markdown(render_kpi_card(
+                "📈", "Total Proyeksi Permintaan (7 Hari)",
+                f"{fmt_id_num(total_fc_rounded)} Porsi",
+                f"Periode {min_fc_date} s/d {max_fc_date} ({n_fc_items} menu)",
+                pill_text="Terbaik Out-of-Sample",
+                hero=True, visual_type="sparkline"
+            ), unsafe_allow_html=True)
+        with pred_col2:
+            st.markdown(render_kpi_card(
+                "🛡️", "Rekomendasi Safety Stock (7 Hari)",
+                f"{fmt_id_num(total_fc_safe)} Unit",
+                f"+{fmt_id_num(buffer_diff)} unit buffer pembulatan ke atas (ceil)",
+                pill_text="Ceiling Buffer Aktif",
+                visual_type="sparkline"
+            ), unsafe_allow_html=True)
+        with pred_col3:
+            st.markdown(render_kpi_card(
+                "🧭", "Segmentasi Pola ADI–CV²",
+                f"{n_smooth_err} / {n_int_lump}",
+                "Smooth & Erratic vs Intermittent & Lumpy",
+                pill_text="Syntetos–Boylan–Croston",
+                visual_type="none"
+            ), unsafe_allow_html=True)
+
+        st.markdown("<div style='height: 14px;'></div>", unsafe_allow_html=True)
+
+        tab_fc, tab_eval, tab_bom = st.tabs([
+            "📅 Proyeksi 7 Hari & Tabel Menu",
+            "⚖️ Evaluasi Model (SARIMAX vs LSTM)",
+            "🛒 Daftar Belanja Bahan Baku (BOM SSoT v3.0)"
         ])
-        st.dataframe(rekom_data, use_container_width=True, hide_index=True)
+
+        with tab_fc:
+            item_totals = (
+                fc_df.groupby(['item_name', 'category', 'demand_tier', 'model_used'], as_index=False)
+                .agg(
+                    forecast_7d=('forecast', 'sum'),
+                    forecast_7d_rounded=('forecast_rounded', 'sum'),
+                    safe_stock_7d=('forecast_safe_stock', 'sum'),
+                )
+                .sort_values('forecast_7d_rounded', ascending=False)
+            )
+            if not seg_df.empty:
+                item_totals = item_totals.merge(
+                    seg_df[['item_name', 'sbc_class', 'adi', 'cv2', 'recommended_model']],
+                    on='item_name',
+                    how='left'
+                )
+
+            c_sel, c_tier = st.columns([2, 1])
+            with c_sel:
+                selected_item = st.selectbox(
+                    "Pilih Menu untuk Grafik Proyeksi 7 Hari (+ 30 Hari Histori)",
+                    options=item_totals['item_name'].tolist(),
+                    index=0,
+                )
+            with c_tier:
+                tier_filter = st.selectbox(
+                    "Filter Kuadran Volume Tabel",
+                    options=["Semua", "High Demand", "Medium Demand", "Low Demand", "Sparse Demand"],
+                    index=0,
+                )
+
+            with st.container(border=True):
+                fc_item = fc_df[fc_df['item_name'] == selected_item].copy()
+                fc_item['date_dt'] = pd.to_datetime(fc_item['date'])
+                fc_item['Tipe'] = f"Proyeksi ({fc_item['model_used'].iloc[0]})"
+
+                chart_layers = []
+                if not dem_df.empty:
+                    hist_item = dem_df[(dem_df['item_name'] == selected_item) & (dem_df['is_open'] == True)].sort_values('date')
+                    hist_30 = hist_item.tail(30).copy()
+                    hist_df = pd.DataFrame({
+                        'Tanggal': pd.to_datetime(hist_30['date']),
+                        'Porsi': hist_30['qty_payment'].astype(float),
+                        'Tipe': 'Histori Aktual (30 Hari)',
+                    })
+                    hist_line = alt.Chart(hist_df).mark_line(point=True, strokeWidth=2, color='#374151').encode(
+                        x=alt.X('Tanggal:T', title='Tanggal'),
+                        y=alt.Y('Porsi:Q', title='Jumlah Porsi'),
+                        tooltip=[alt.Tooltip('Tanggal:T', format='%Y-%m-%d'), alt.Tooltip('Porsi:Q', format='.1f'), 'Tipe:N']
+                    )
+                    chart_layers.append(hist_line)
+
+                ci_band = alt.Chart(fc_item).mark_area(opacity=0.18, color='#0A6C44').encode(
+                    x='date_dt:T',
+                    y=alt.Y('ci_lower:Q', title='Jumlah Porsi'),
+                    y2='ci_upper:Q',
+                    tooltip=[
+                        alt.Tooltip('date:N', title='Tanggal'),
+                        alt.Tooltip('ci_lower:Q', title='CI Lower 95%', format='.2f'),
+                        alt.Tooltip('ci_upper:Q', title='CI Upper 95%', format='.2f'),
+                    ]
+                )
+                fc_line = alt.Chart(fc_item).mark_line(point=True, strokeWidth=2.5, strokeDash=[5, 4], color='#0A6C44').encode(
+                    x=alt.X('date_dt:T', title='Tanggal'),
+                    y='forecast:Q',
+                    tooltip=[
+                        alt.Tooltip('date:N', title='Tanggal'),
+                        alt.Tooltip('forecast:Q', title='Forecast', format='.2f'),
+                        alt.Tooltip('forecast_rounded:Q', title='Rounded'),
+                        alt.Tooltip('forecast_safe_stock:Q', title='Safe Stock'),
+                    ]
+                )
+                chart_layers.extend([ci_band, fc_line])
+                st.altair_chart(
+                    alt.layer(*chart_layers).properties(height=300, title=f"Histori & Proyeksi 7 Hari: {selected_item}").configure_view(strokeWidth=0),
+                    use_container_width=True
+                )
+
+            with st.container(border=True):
+                tbl_view = item_totals if tier_filter == "Semua" else item_totals[item_totals['demand_tier'] == tier_filter]
+                display_cols = ['item_name', 'category', 'demand_tier', 'model_used', 'forecast_7d_rounded', 'safe_stock_7d']
+                if 'sbc_class' in tbl_view.columns:
+                    display_cols = ['item_name', 'category', 'demand_tier', 'sbc_class', 'model_used', 'forecast_7d_rounded', 'safe_stock_7d', 'recommended_model']
+                st.dataframe(tbl_view[display_cols], use_container_width=True, hide_index=True)
+
+        with tab_eval:
+            if eval_df.empty:
+                st.info("File outputs/evaluation_results.csv belum tersedia.")
+            else:
+                metric_cols = [c for c in ['MAE', 'RMSE', 'WAPE', 'MAPE', 'Bias'] if c in eval_df.columns]
+                group_col = 'sbc_class' if 'sbc_class' in eval_df.columns else 'tier'
+                eval_group_summary = (
+                    eval_df.groupby([group_col, 'model'], as_index=False)[metric_cols]
+                    .mean()
+                    .round(3)
+                )
+                with st.container(border=True):
+                    render_html("""
+                    <div class="chart-card-header">
+                        <div>
+                            <div class="chart-card-title">📊 Perbandingan WAPE (%) Antar-Model (Eksperimen A &amp; B)</div>
+                            <div class="chart-card-sub">Rata-rata 4 Fold Rolling-Origin Cross-Validation dari outputs/evaluation_results.csv</div>
+                        </div>
+                    </div>
+                    """)
+                    wape_chart = alt.Chart(eval_group_summary).mark_bar(cornerRadiusTopLeft=4, cornerRadiusTopRight=4).encode(
+                        x=alt.X('model:N', title=None, axis=alt.Axis(labelAngle=-20)),
+                        y=alt.Y('WAPE:Q', title='Rata-rata WAPE (%)'),
+                        color=alt.Color('model:N', legend=None),
+                        column=alt.Column(f'{group_col}:N', title=None),
+                        tooltip=[f'{group_col}:N', 'model:N'] + [f'{m}:Q' for m in metric_cols]
+                    ).properties(height=230, width=155)
+                    st.altair_chart(wape_chart)
+
+                    eval_item_list = sorted(eval_df['item_name'].unique().tolist())
+                    sel_eval_item = st.selectbox("Inspect Detail Metrik per Produk", options=["Ringkasan Keseluruhan"] + eval_item_list)
+                    if sel_eval_item == "Ringkasan Keseluruhan":
+                        eval_tbl = eval_df.groupby(['tier', 'item_name', 'model'], as_index=False)[metric_cols].mean().round(3)
+                    else:
+                        eval_tbl = eval_df[eval_df['item_name'] == sel_eval_item][['fold', 'val_start', 'val_end', 'model'] + metric_cols]
+                    st.dataframe(eval_tbl, use_container_width=True, hide_index=True)
+
+        with tab_bom:
+            if bom_engine is None:
+                st.warning("Master data BOM di folder data/seed/ tidak ditemukan.")
+            else:
+                b_col1, b_col2, b_col3, b_col4 = st.columns(4)
+                avail_dates = sorted(fc_df['date'].astype(str).unique())
+                with b_col1:
+                    bom_date = st.selectbox("Tanggal Target Belanja", options=avail_dates, index=0)
+                with b_col2:
+                    bom_qty_col = st.selectbox("Basis Kuantitas Forecast", options=["forecast_rounded", "forecast_safe_stock", "forecast"], index=0)
+                with b_col3:
+                    bom_df_factor = st.slider("Demand Factor (±15%)", min_value=0.85, max_value=1.15, value=1.00, step=0.05)
+                with b_col4:
+                    bom_waste = st.slider("Toleransi Susut / Waste (%)", min_value=0, max_value=15, value=0, step=1) / 100.0
+
+                df_day_bom = fc_df[fc_df['date'].astype(str) == bom_date]
+                pred_map = dict(zip(df_day_bom['item_name'], df_day_bom[bom_qty_col].fillna(0)))
+                bom_res = bom_engine.calculate(
+                    prediksi_porsi=pred_map,
+                    sisa_stok=None,
+                    demand_factor=bom_df_factor,
+                    waste_pct=bom_waste,
+                )
+
+                n_unmapped = len(bom_res['summary']['unmapped_menus'])
+                if n_unmapped > 0:
+                    st.warning(
+                        f"Catatan Cakupan Resep BOM: Saat ini baru **{n_fc_items - n_unmapped} dari {n_fc_items} menu** "
+                        f"yang memiliki resep di `data/seed/menus.csv` ({n_unmapped} menu belum terpetakan), dan baru "
+                        f"**2 dari 22 bahan baku** yang memiliki `estimated_price` di `data/seed/ingredients.csv`."
+                    )
+
+                bk1, bk2, bk3, bk4 = st.columns(4)
+                bk1.metric("Total Adonan Bakso", f"{bom_res['parameters']['total_adonan_gram']:,.0f} g")
+                bk2.metric("Batch Multiplier (6.214 g)", f"{bom_res['parameters']['adonan_batch_multiplier']:.3f}x")
+                bk3.metric("Bahan Perlu Dibeli", f"{bom_res['summary']['items_to_buy']} / {bom_res['summary']['total_ingredients']}")
+                bk4.metric("Estimasi Biaya (Bahan Berharga)", f"Rp {bom_res['summary']['total_estimasi_biaya']:,.0f}")
+
+                bom_items_df = pd.DataFrame(bom_res['items'])
+                st.dataframe(
+                    bom_items_df[[
+                        'ingredient_code', 'name', 'base_unit', 'kebutuhan_kotor',
+                        'min_stock_gram', 'kebutuhan_netto', 'jumlah_pembelian',
+                        'purchase_unit', 'total_diterima', 'estimasi_biaya'
+                    ]],
+                    use_container_width=True,
+                    hide_index=True,
+                )
+                st.download_button(
+                    "⬇️ Unduh Rekomendasi Belanja (JSON)",
+                    data=bom_engine.to_json(bom_res),
+                    file_name=f"shopping_recommendation_{bom_date}.json",
+                    mime="application/json",
+                )
 
 # ==============================================================================
 # MODUL 04: PROMOTION & REFUND
@@ -1205,7 +1474,8 @@ elif active_mod_clean == "04. Promotion & Refund":
 
     disc_ratio = (total_disc / total_gross * 100) if total_gross > 0 else 0
     ref_ratio = (total_ref / total_net * 100) if total_net > 0 else 0
-    refund_cases = len(df[df['refunds'] > 0])
+    refund_df = df[df['is_refund'] | (df['refunds'] > 0)]
+    refund_cases = len(refund_df)
 
     p1, p2, p3 = st.columns(3)
     with p1:
@@ -1234,42 +1504,94 @@ elif active_mod_clean == "04. Promotion & Refund":
         ), unsafe_allow_html=True)
 
     st.markdown("<div style='height: 16px;'></div>", unsafe_allow_html=True)
+
+    if not refund_df.empty and 'reason_of_refund' in refund_df.columns:
+        with st.container(border=True):
+            render_html("""
+            <div class="chart-card-header">
+                <div>
+                    <div class="chart-card-title">📋 Rincian Alasan Refund (Data Aktual Terfilter)</div>
+                    <div class="chart-card-sub">Agregasi insiden dan nilai refund berdasarkan alasan kasir</div>
+                </div>
+            </div>
+            """)
+            reason_summary = (
+                refund_df.groupby('reason_of_refund', as_index=False)
+                .agg(jumlah_kasus=('refunds', 'count'), total_nilai_rp=('refunds', 'sum'))
+                .sort_values('jumlah_kasus', ascending=False)
+            )
+            reason_summary['porsi_kasus'] = (reason_summary['jumlah_kasus'] / refund_cases * 100).round(1).astype(str) + '%'
+            reason_summary['total_nilai_rp'] = reason_summary['total_nilai_rp'].apply(lambda x: f"Rp {x:,.0f}")
+            st.dataframe(reason_summary, use_container_width=True, hide_index=True)
+
+    st.markdown("<div style='height: 12px;'></div>", unsafe_allow_html=True)
     st.markdown("##### 🔍 Rekomendasi SOP Kasir Anti-Refund")
     render_html("""
     <div class="rec-card">
         <div class="rec-card-title">1. Verifikasi 2 Langkah Sebelum Cetak Struk</div>
-        <div class="rec-card-body">43.1% kasus refund disebabkan salah input (<i>accidental charge</i>) dan pembatalan pesanan terburu-buru.</div>
+        <div class="rec-card-body">Wajibkan konfirmasi ulang pesanan sebelum pembayaran untuk menekan insiden salah input kasir dan pembatalan mendadak.</div>
     </div>
     <div class="rec-card">
-        <div class="rec-card-title">2. Audit Khusus Menu Promo Karyawan</div>
-        <div class="rec-card-body">Batasi diskon manual kasir dengan PIN otorisasi supervisor untuk mencegah anomali <i>unbilled items</i>.</div>
+        <div class="rec-card-title">2. Audit Khusus Menu Promo &amp; Diskon Manual</div>
+        <div class="rec-card-body">Batasi diskon manual kasir dengan PIN otorisasi supervisor agar tidak terjadi anomali <i>unbilled items</i>.</div>
     </div>
     """)
 
 # ==============================================================================
-# MODUL 05: RECOMMENDATIONS
+# MODUL 05: RECOMMENDATIONS (DATA-DRIVEN)
 # ==============================================================================
 elif active_mod_clean == "05. Recommendations":
+    fc_df, _, _, _, seg_df = load_forecast_artifacts()
 
-    render_html("""
+    # 1. Hitung hari puncak & uplift akhir pekan dari data aktual terfilter
+    day_net = df.groupby('day_name')['net_sales'].sum()
+    peak_day = day_net.idxmax() if not day_net.empty else "Sunday"
+    peak_day_jt = (day_net.max() / 1e6) if not day_net.empty else 0.0
+    wknd_daily = df[df['day_name'].isin(['Saturday', 'Sunday'])].groupby(df['datetime'].dt.date)['net_sales'].sum()
+    wkdy_daily = df[~df['day_name'].isin(['Saturday', 'Sunday'])].groupby(df['datetime'].dt.date)['net_sales'].sum()
+    uplift_pct = ((wknd_daily.mean() - wkdy_daily.mean()) / wkdy_daily.mean() * 100) if (not wkdy_daily.empty and wkdy_daily.mean() > 0) else 0.0
+
+    # 2. Produk volume #1 + proyeksi 7 hari dari forecast_7_days.csv
+    sold_df = df.loc[~df['is_refund']]
+    top_vol_row = sold_df.groupby('item_name')['quantity'].sum().sort_values(ascending=False)
+    top_vol_name = top_vol_row.index[0] if not top_vol_row.empty else "Bakso Kecil"
+    top_vol_qty = float(top_vol_row.iloc[0]) if not top_vol_row.empty else 0.0
+    fc_top_7d = int(fc_df[fc_df['item_name'] == top_vol_name]['forecast_rounded'].sum()) if not fc_df.empty else 0
+
+    # 3. Top omzet makanan & minuman + average basket aktual
+    top_rev_df = sold_df.groupby(['item_name', 'category'], as_index=False)['net_sales'].sum().sort_values('net_sales', ascending=False)
+    top_food = top_rev_df[top_rev_df['category'] != 'Minuman'].head(1)
+    top_drink = top_rev_df[top_rev_df['category'] == 'Minuman'].head(1)
+    food_lbl = f"{top_food.iloc[0]['item_name']} (Rp {fmt_id_num(top_food.iloc[0]['net_sales']/1e6, 2)} Jt)" if not top_food.empty else "Menu Utama"
+    drink_lbl = f"{top_drink.iloc[0]['item_name']} (Rp {fmt_id_num(top_drink.iloc[0]['net_sales']/1e6, 2)} Jt)" if not top_drink.empty else "Minuman Terlaris"
+
+    # 4. Jumlah item Intermittent & Lumpy dari ADI-CV2
+    n_intermittent = int(seg_df['sbc_class'].isin(['Intermittent', 'Lumpy']).sum()) if not seg_df.empty else 44
+    n_sparse = int((seg_df['demand_tier'] == 'Sparse Demand').sum()) if not seg_df.empty else 14
+
+    # 5. Refund aktual dari df terfilter
+    refund_cases_actual = int((df['is_refund'] | (df['refunds'] > 0)).sum())
+    refund_val_jt = total_ref / 1e6
+
+    render_html(f"""
     <div class="rec-card">
-        <div class="rec-card-title">1. Optimasi Shift Akhir Pekan (Jumat - Minggu)</div>
-        <div class="rec-card-body">Hari Minggu menghasilkan rata-rata <b>Rp 92.26 Juta (+33.7% dibanding hari kerja)</b>. Tambah 2 personil dapur dan 1 kasir khusus jam 11:30 - 13:30 dan 18:00 - 20:00.</div>
+        <div class="rec-card-title">1. Optimasi Shift Akhir Pekan (Sabtu – Minggu)</div>
+        <div class="rec-card-body">Pada periode data terpilih, hari puncak adalah <b>{peak_day}</b> dengan total omzet <b>Rp {fmt_id_num(peak_day_jt, 2)} Juta</b>. Rata-rata omzet harian akhir pekan tercatat <b>{uplift_pct:+.1f}%</b> dibanding hari kerja. Fokuskan penambahan staf dapur dan kasir pada jam makan siang &amp; malam di akhir pekan.</div>
     </div>
     <div class="rec-card">
-        <div class="rec-card-title">2. Persiapan Bahan Baku Bakso Kecil pada Hari Jumat Pagi (+40%)</div>
-        <div class="rec-card-body">Bakso Kecil terjual lebih dari 300 porsi tiap akhir pekan. Giling dan rebus adonan ekstra pada Jumat sore untuk mengantisipasi <i>stockout</i>.</div>
+        <div class="rec-card-title">2. Kesiapan Stok Produk Tulang Punggung ({top_vol_name})</div>
+        <div class="rec-card-body"><b>{top_vol_name}</b> mencatat penjualan tertinggi sebanyak <b>{fmt_id_num(top_vol_qty)} porsi</b> dengan proyeksi 7 hari ke depan sebesar <b>{fmt_id_num(fc_top_7d)} porsi</b>. Pastikan persiapan adonan dan bahan utama disesuaikan lewat tab <i>Daftar Belanja Bahan Baku (BOM)</i> sebelum lonjakan akhir pekan.</div>
     </div>
     <div class="rec-card">
-        <div class="rec-card-title">3. Paket Bundling Star Menu &amp; Cash Cow</div>
-        <div class="rec-card-body">Pasangkan <b>Mie Ayam (Star Menu #1 Rp 58.22 Jt)</b> dengan <b>Es Teh Refill (Cash Cow #2 Rp 41.27 Jt)</b> untuk mendongkrak <i>average basket size</i> dari Rp 44.800 menjadi Rp 55.000.</div>
+        <div class="rec-card-title">3. Paket Bundling Menu Unggulan (Naikkan Average Basket)</div>
+        <div class="rec-card-body">Pasangkan kontributor omzet teratas <b>{food_lbl}</b> dengan <b>{drink_lbl}</b> untuk mendorong kenaikan <i>average basket size</i> dari posisi saat ini <b>Rp {fmt_id_num(avg_basket)}</b> per struk.</div>
     </div>
     <div class="rec-card">
-        <div class="rec-card-title">4. SOP Made-to-Order untuk Menu Sparse (Bakso Beranak)</div>
-        <div class="rec-card-body">Demand rate hanya 0.34 porsi/hari. Simpan 2 porsi cadangan beku di <i>freezer</i>, hindari rebus massal di kuah pagi hari guna meminimalkan <i>food waste</i>.</div>
+        <div class="rec-card-title">4. SOP Made-to-Order untuk {n_intermittent} Menu Intermittent/Lumpy ({n_sparse} Sparse)</div>
+        <div class="rec-card-body">Berdasarkan klasifikasi <b>ADI–CV²</b>, terdapat <b>{n_intermittent} menu</b> berpola sporadis/intermiten (termasuk {n_sparse} menu <i>Sparse Demand</i>). Terapkan stok beku terbatas (<i>frozen safety stock</i>) dan penyajian <i>Made-to-Order</i> agar tidak menimbulkan <i>food waste</i> bahan basah.</div>
     </div>
     <div class="rec-card">
-        <div class="rec-card-title">5. Konfirmasi Kasir 2 Langkah (Two-Step POS Confirmation)</div>
-        <div class="rec-card-body">Mengeliminasi 137 insiden refund senilai Rp 1.61 Juta dengan mewajibkan kasir mengulang pesanan ke konsumen sebelum menekan tombol bayar.</div>
+        <div class="rec-card-title">5. Konfirmasi Kasir 2 Langkah (Tekan Insiden Refund)</div>
+        <div class="rec-card-body">Tercatat <b>{fmt_id_num(refund_cases_actual)} insiden refund</b> senilai total <b>Rp {fmt_id_num(refund_val_jt, 2)} Juta</b> pada periode terpilih. Wajibkan kasir mengulang pesanan ke pelanggan sebelum tombol bayar ditekan.</div>
     </div>
     """)
