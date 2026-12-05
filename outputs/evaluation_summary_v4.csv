@@ -1,0 +1,189 @@
+eval_scope,demand_tier,sbc_class,item_name,model,MAE,RMSE,Bias,MASE,RMSSE,TotalError7D,WAPE
+Intermittent/Lumpy,Low Demand,Intermittent,Bakso Jagung,Croston SBA,0.002,0.002,0.002,0.0031999999999999997,0.00155,0.01395,
+Intermittent/Lumpy,Low Demand,Intermittent,Bakso Jagung,Seasonal Naive,0.0,0.0,0.0,0.0,0.0,0.0,
+Intermittent/Lumpy,Low Demand,Intermittent,Bakso Kotak,Croston SBA,3.174625,3.807225,-2.9873000000000003,11.153625,3.35685,20.9112,
+Intermittent/Lumpy,Low Demand,Intermittent,Bakso Kotak,Seasonal Naive,3.2142749999999998,4.044925,0.42855,9.805475,3.32245,13.5,
+Intermittent/Lumpy,Low Demand,Intermittent,Chocolate Crispy,Croston SBA,0.671675,0.8536250000000001,-0.2142,1.56105,0.7805500000000001,2.8584,
+Intermittent/Lumpy,Low Demand,Intermittent,Chocolate Crispy,Seasonal Naive,0.928575,1.337575,0.07142500000000002,2.151625,1.220075,3.0,
+Intermittent/Lumpy,Low Demand,Intermittent,Es Teh Tawar,Croston SBA,0.47757499999999997,0.5362,-0.01775,0.941825,0.6303,0.471425,
+Intermittent/Lumpy,Low Demand,Intermittent,Es Teh Tawar,Seasonal Naive,0.35714999999999997,0.580775,0.0,0.7058249999999999,0.6826,0.5,
+Intermittent/Lumpy,Low Demand,Intermittent,Es Teler Large,Croston SBA,2.6274,3.2847,-2.54075,9.05265,3.489775,17.78515,
+Intermittent/Lumpy,Low Demand,Intermittent,Es Teler Large,Seasonal Naive,2.10715,2.541725,-0.250025,6.965975,2.6632,1.75,
+Intermittent/Lumpy,Low Demand,Intermittent,Fruizzy Grape,Croston SBA,0.000225,0.000225,0.000225,0.00075,0.00025,0.001525,
+Intermittent/Lumpy,Low Demand,Intermittent,Fruizzy Grape,Seasonal Naive,0.0,0.0,0.0,0.0,0.0,0.0,
+Intermittent/Lumpy,Low Demand,Intermittent,Kuah Pedas,Croston SBA,0.0,0.0,0.0,0.0,0.0,0.0,
+Intermittent/Lumpy,Low Demand,Intermittent,Kuah Pedas,Seasonal Naive,0.0,0.0,0.0,0.0,0.0,0.0,
+Intermittent/Lumpy,Low Demand,Intermittent,Mie Barbeque,Croston SBA,0.151375,0.19635,0.0838,0.28445,0.20582499999999998,0.89855,
+Intermittent/Lumpy,Low Demand,Intermittent,Mie Barbeque,Seasonal Naive,0.07145,0.189,0.0,0.134175,0.1983,0.5,
+Intermittent/Lumpy,Low Demand,Intermittent,Mie Blackpepper,Croston SBA,0.296975,0.414375,-0.072575,0.693875,0.5029,0.5841000000000001,
+Intermittent/Lumpy,Low Demand,Intermittent,Mie Blackpepper,Seasonal Naive,0.35714999999999997,0.5946,-0.071425,0.835175,0.7220249999999999,1.0,
+Intermittent/Lumpy,Low Demand,Intermittent,Mie Spicy Barbeque,Croston SBA,0.278925,0.34504999999999997,0.044525,0.508925,0.3474,0.6759999999999999,
+Intermittent/Lumpy,Low Demand,Intermittent,Mie Spicy Barbeque,Seasonal Naive,0.250025,0.48629999999999995,-0.035725,0.45865,0.48945000000000005,0.75,
+Intermittent/Lumpy,Low Demand,Intermittent,Mochi Coklat,Croston SBA,0.0734,0.1908,-0.069425,0.247475,0.25670000000000004,0.5122,
+Intermittent/Lumpy,Low Demand,Intermittent,Mochi Coklat,Seasonal Naive,0.071425,0.188975,-0.071425,0.241325,0.25435,0.5,
+Intermittent/Lumpy,Low Demand,Intermittent,Sundae Coklat,Croston SBA,1.33855,1.673625,-0.53285,1.641525,1.1065500000000001,5.4128,
+Intermittent/Lumpy,Low Demand,Intermittent,Sundae Coklat,Seasonal Naive,1.89285,2.52305,0.03572500000000001,2.297175,1.6502750000000002,8.25,
+Intermittent/Lumpy,Low Demand,Intermittent,Sundae Strawberry,Croston SBA,5e-05,5e-05,5e-05,0.000175,5e-05,0.000375,
+Intermittent/Lumpy,Low Demand,Intermittent,Sundae Strawberry,Seasonal Naive,0.0,0.0,0.0,0.0,0.0,0.0,
+Intermittent/Lumpy,Low Demand,Intermittent,Teh Botol,Croston SBA,0.418175,0.4389,0.08984999999999999,0.62115,0.403325,0.9352750000000001,
+Intermittent/Lumpy,Low Demand,Intermittent,Teh Botol,Seasonal Naive,0.39285000000000003,0.6199,0.0357,0.582425,0.569375,0.75,
+Intermittent/Lumpy,Low Demand,Intermittent,Teh Hangat Tawar,Croston SBA,0.300575,0.30065000000000003,0.263025,0.43195,0.259575,1.841,
+Intermittent/Lumpy,Low Demand,Intermittent,Teh Hangat Tawar,Seasonal Naive,0.07145,0.189,0.07145,0.101575,0.162225,0.5,
+Intermittent/Lumpy,Low Demand,Intermittent,Tetelan,Croston SBA,1.37455,1.6157249999999999,0.3749,1.811575,0.9880749999999999,3.314825,
+Intermittent/Lumpy,Low Demand,Intermittent,Tetelan,Seasonal Naive,1.64285,2.286275,0.5000249999999999,2.16445,1.3934,4.5,
+Intermittent/Lumpy,Low Demand,Lumpy,Coffee Crispy,Croston SBA,1.154125,1.495975,-0.9178249999999999,0.93875,0.6201,7.976,
+Intermittent/Lumpy,Low Demand,Lumpy,Coffee Crispy,Seasonal Naive,1.0,1.3978000000000002,-0.7857,0.8169500000000001,0.5804,5.5,
+Intermittent/Lumpy,Low Demand,Lumpy,Miki Double Choco,Croston SBA,0.9005000000000001,1.101725,-0.343025,0.6513,0.45887500000000003,4.2817,
+Intermittent/Lumpy,Low Demand,Lumpy,Miki Double Choco,Seasonal Naive,0.75,1.1832,-0.5357,0.54615,0.49324999999999997,4.25,
+Intermittent/Lumpy,Low Demand,Lumpy,Nanas Stik,Croston SBA,0.79665,0.887175,0.035074999999999995,1.017625,0.5028250000000001,2.1631,
+Intermittent/Lumpy,Low Demand,Lumpy,Nanas Stik,Seasonal Naive,0.571425,0.9863999999999999,0.07142499999999999,0.73155,0.5604,3.0,
+Intermittent/Lumpy,Low Demand,Lumpy,Semangka Stik,Croston SBA,0.571725,0.69135,0.08727500000000002,0.976875,0.5195500000000001,2.1033,
+Intermittent/Lumpy,Low Demand,Lumpy,Semangka Stik,Seasonal Naive,0.607125,0.977525,0.03570000000000001,1.038225,0.7347250000000001,2.75,
+Intermittent/Lumpy,Low Demand,Lumpy,Strawbery Crispy,Croston SBA,1.1799499999999998,1.6509749999999999,-0.26742499999999997,0.9449249999999999,0.55585,2.42425,
+Intermittent/Lumpy,Low Demand,Lumpy,Strawbery Crispy,Seasonal Naive,1.5,2.42915,-0.2857,1.2000250000000001,0.818075,4.5,
+Intermittent/Lumpy,Medium Demand,Intermittent,Bakso Mercon Besar,Croston SBA,2.156475,2.54685,-0.528025,0.9476,0.7023,4.11,
+Intermittent/Lumpy,Medium Demand,Intermittent,Bakso Mercon Besar,Seasonal Naive,3.25,3.9102500000000004,-0.25,1.4333749999999998,1.078925,4.75,
+Intermittent/Lumpy,Medium Demand,Intermittent,Bakso Pedas,Croston SBA,0.0,0.0,0.0,0.0,0.0,7.500000000000001e-05,
+Intermittent/Lumpy,Medium Demand,Intermittent,Bakso Pedas,Seasonal Naive,0.0,0.0,0.0,0.0,0.0,0.0,
+Intermittent/Lumpy,Medium Demand,Intermittent,Es Teler Regular,Croston SBA,10.6508,12.534625,-10.61535,8.630375,3.420225,74.3075,
+Intermittent/Lumpy,Medium Demand,Intermittent,Es Teler Regular,Seasonal Naive,6.89285,9.5696,-2.892875,5.5113,2.585975,22.25,
+Intermittent/Lumpy,Medium Demand,Intermittent,Jeruk Hangat,Croston SBA,1.116275,1.341825,-0.178225,0.897525,0.7670250000000001,2.276625,
+Intermittent/Lumpy,Medium Demand,Intermittent,Jeruk Hangat,Seasonal Naive,0.8571500000000001,1.1862249999999999,-0.14285,0.6924999999999999,0.679475,1.5,
+Intermittent/Lumpy,Medium Demand,Intermittent,Teh Hangat,Croston SBA,1.156525,1.409875,-0.2072,0.698375,0.6562,3.34145,
+Intermittent/Lumpy,Medium Demand,Intermittent,Teh Hangat,Seasonal Naive,1.428575,1.775575,-0.285725,0.861225,0.825275,4.0,
+Intermittent/Lumpy,Medium Demand,Lumpy,Choco Malt,Croston SBA,0.14565,0.14565,0.14565,0.0887,0.0535,1.0195,
+Intermittent/Lumpy,Medium Demand,Lumpy,Choco Malt,Seasonal Naive,0.0,0.0,0.0,0.0,0.0,0.0,
+Intermittent/Lumpy,Medium Demand,Lumpy,Halus Special,Croston SBA,0.80785,0.80785,0.80785,0.26475,0.1558,5.6549000000000005,
+Intermittent/Lumpy,Medium Demand,Lumpy,Halus Special,Seasonal Naive,0.285725,0.755925,0.285725,0.09215,0.144625,2.0,
+Intermittent/Lumpy,Medium Demand,Lumpy,Miki Miki Stik,Croston SBA,1.6004,2.15565,0.24367500000000003,0.657975,0.5451250000000001,7.1555,
+Intermittent/Lumpy,Medium Demand,Lumpy,Miki Miki Stik,Seasonal Naive,2.285725,3.50895,0.3571499999999999,0.940625,0.8872749999999999,14.0,
+Intermittent/Lumpy,Medium Demand,Lumpy,Sweet Corn,Croston SBA,1.80835,2.4404,-1.3676,0.901425,0.77715,9.57325,
+Intermittent/Lumpy,Medium Demand,Lumpy,Sweet Corn,Seasonal Naive,2.35715,3.138775,-0.785725,1.1745999999999999,0.9997750000000001,5.5,
+Intermittent/Lumpy,Sparse Demand,Intermittent,Air Putih,Croston SBA,0.2833,0.514825,-0.118725,1.97665,1.2057,1.224175,
+Intermittent/Lumpy,Sparse Demand,Intermittent,Air Putih,Seasonal Naive,0.428575,0.8074,0.07145,2.9896,1.862225,1.5,
+Intermittent/Lumpy,Sparse Demand,Intermittent,Bakso Beranak,Croston SBA,0.0,0.0,0.0,0.0,0.0,0.0,
+Intermittent/Lumpy,Sparse Demand,Intermittent,Bakso Beranak,Seasonal Naive,0.0,0.0,0.0,0.0,0.0,0.0,
+Intermittent/Lumpy,Sparse Demand,Intermittent,Ceker,Croston SBA,0.0,0.0,0.0,0.0,0.0,0.0,
+Intermittent/Lumpy,Sparse Demand,Intermittent,Ceker,Seasonal Naive,0.0,0.0,0.0,0.0,0.0,0.0,
+Intermittent/Lumpy,Sparse Demand,Intermittent,Choco Melt,Croston SBA,0.0757,0.0757,0.0757,0.41225,0.06282499999999999,0.5302,
+Intermittent/Lumpy,Sparse Demand,Intermittent,Choco Melt,Seasonal Naive,0.0,0.0,0.0,0.0,0.0,0.0,
+Intermittent/Lumpy,Sparse Demand,Intermittent,Crispy Balls,Croston SBA,0.0,0.0,0.0,0.0,0.0,0.0,
+Intermittent/Lumpy,Sparse Demand,Intermittent,Crispy Balls,Seasonal Naive,0.0,0.0,0.0,0.0,0.0,0.0,
+Intermittent/Lumpy,Sparse Demand,Intermittent,Jeruk Stik,Croston SBA,0.0,0.0,0.0,0.0,0.0,2.5e-05,
+Intermittent/Lumpy,Sparse Demand,Intermittent,Jeruk Stik,Seasonal Naive,0.0,0.0,0.0,0.0,0.0,0.0,
+Intermittent/Lumpy,Sparse Demand,Intermittent,Markisa Stik,Croston SBA,0.0411,0.0983,-0.029925,5.106225,1.0976249999999999,0.27025,
+Intermittent/Lumpy,Sparse Demand,Intermittent,Markisa Stik,Seasonal Naive,0.035725,0.0945,-0.035725,4.464275,1.05645,0.25,
+Intermittent/Lumpy,Sparse Demand,Intermittent,Merapi Beranak,Croston SBA,0.0,0.0,0.0,0.0,0.0,0.0,
+Intermittent/Lumpy,Sparse Demand,Intermittent,Merapi Beranak,Seasonal Naive,0.0,0.0,0.0,0.0,0.0,0.0,
+Intermittent/Lumpy,Sparse Demand,Intermittent,Mie Teriyaki,Croston SBA,0.0,0.0,0.0,0.0,0.0,0.0,
+Intermittent/Lumpy,Sparse Demand,Intermittent,Mie Teriyaki,Seasonal Naive,0.0,0.0,0.0,0.0,0.0,0.0,
+Intermittent/Lumpy,Sparse Demand,Intermittent,Mochi Vanila,Croston SBA,0.11485000000000001,0.27995000000000003,-0.09635,0.981725,0.6007250000000001,0.6744749999999999,
+Intermittent/Lumpy,Sparse Demand,Intermittent,Mochi Vanila,Seasonal Naive,0.10715,0.28347500000000003,-0.0357,0.9175249999999999,0.608175,0.75,
+Intermittent/Lumpy,Sparse Demand,Intermittent,Taro Crispy,Croston SBA,0.001925,0.001925,0.001925,0.00825,0.00235,0.013325,
+Intermittent/Lumpy,Sparse Demand,Intermittent,Taro Crispy,Seasonal Naive,0.0,0.0,0.0,0.0,0.0,0.0,
+Intermittent/Lumpy,Sparse Demand,Lumpy,Bakso Bulan Gemoy,Croston SBA,0.0,0.0,0.0,0.0,0.0,0.0001,
+Intermittent/Lumpy,Sparse Demand,Lumpy,Bakso Bulan Gemoy,Seasonal Naive,0.0,0.0,0.0,0.0,0.0,0.0,
+Intermittent/Lumpy,Sparse Demand,Lumpy,Bingo Cone,Croston SBA,0.002325,0.002325,0.002325,0.0122,0.002425,0.016075,
+Intermittent/Lumpy,Sparse Demand,Lumpy,Bingo Cone,Seasonal Naive,0.0,0.0,0.0,0.0,0.0,0.0,
+Intermittent/Lumpy,Sparse Demand,Lumpy,Urat Merekah,Croston SBA,0.0,0.0,0.0,0.0,0.0,2.5e-05,
+Intermittent/Lumpy,Sparse Demand,Lumpy,Urat Merekah,Seasonal Naive,0.0,0.0,0.0,0.0,0.0,0.0,
+Smooth/Erratic,High Demand,Smooth,Bakso Goreng,LSTM Multivariate,3.691875,4.557925,1.86815,0.76025,0.7029,13.163525,39.8775
+Smooth/Erratic,High Demand,Smooth,Bakso Goreng,SARIMA,3.429975,4.362125,1.016825,0.706375,0.672575,13.168050000000001,37.160000000000004
+Smooth/Erratic,High Demand,Smooth,Bakso Goreng,SARIMAX,3.541925,4.37645,0.9553499999999999,0.7293000000000001,0.674775,12.620024999999998,38.1025
+Smooth/Erratic,High Demand,Smooth,Bakso Goreng,Seasonal Naive,5.035724999999999,5.886175,0.24997500000000006,1.03725,0.907125,13.75,56.1225
+Smooth/Erratic,High Demand,Smooth,Bakso Isi Keju,LSTM Multivariate,4.4918,5.592925,0.39404999999999996,0.585,0.58765,15.71675,27.0475
+Smooth/Erratic,High Demand,Smooth,Bakso Isi Keju,SARIMA,4.5111,5.39635,-0.147625,0.5877,0.567175,12.614025,26.9825
+Smooth/Erratic,High Demand,Smooth,Bakso Isi Keju,SARIMAX,4.396649999999999,5.33805,-0.771425,0.5726249999999999,0.5610999999999999,12.658475,26.22
+Smooth/Erratic,High Demand,Smooth,Bakso Isi Keju,Seasonal Naive,6.07145,7.19875,-0.21427499999999994,0.790725,0.7564500000000001,15.0,36.14
+Smooth/Erratic,High Demand,Smooth,Bakso Jamur,LSTM Multivariate,4.128225,4.810475,1.35345,0.751625,0.6692,9.474025,40.79
+Smooth/Erratic,High Demand,Smooth,Bakso Jamur,SARIMA,3.8950000000000005,4.52905,-0.582275,0.70885,0.6298750000000001,5.657674999999999,38.21
+Smooth/Erratic,High Demand,Smooth,Bakso Jamur,SARIMAX,3.89715,4.5207,-0.572925,0.70925,0.62875,5.645325,38.255
+Smooth/Erratic,High Demand,Smooth,Bakso Jamur,Seasonal Naive,6.39285,7.58255,-1.10715,1.16295,1.054325,10.75,62.67
+Smooth/Erratic,High Demand,Smooth,Bakso Kecil,LSTM Multivariate,16.351300000000002,20.671725000000002,3.4507000000000003,0.751625,0.67745,55.5228,37.2875
+Smooth/Erratic,High Demand,Smooth,Bakso Kecil,SARIMA,16.911475,21.0659,-3.044,0.777575,0.69065,75.306575,37.83
+Smooth/Erratic,High Demand,Smooth,Bakso Kecil,SARIMAX,16.092025,20.8,-3.14285,0.73995,0.681975,71.883425,35.8025
+Smooth/Erratic,High Demand,Smooth,Bakso Kecil,Seasonal Naive,20.4643,24.463325,-4.107125,0.94205,0.80245,60.75,44.8125
+Smooth/Erratic,High Demand,Smooth,Bakso Urat Kecil,LSTM Multivariate,6.22665,7.209525,1.5502500000000001,0.5545,0.44935,17.407875,41.7725
+Smooth/Erratic,High Demand,Smooth,Bakso Urat Kecil,SARIMA,6.404275,7.586075,0.14797500000000002,0.5704,0.473075,28.605874999999997,42.917500000000004
+Smooth/Erratic,High Demand,Smooth,Bakso Urat Kecil,SARIMAX,6.401275,7.547925,0.44315000000000015,0.570125,0.47065,28.130399999999998,43.04
+Smooth/Erratic,High Demand,Smooth,Bakso Urat Kecil,Seasonal Naive,8.999975000000001,10.787925,-2.4286000000000003,0.801775,0.6724249999999999,29.5,59.225
+Smooth/Erratic,High Demand,Smooth,Es Teh/Lemontea Refill,LSTM Multivariate,7.349625,8.17175,5.017950000000001,0.7329249999999999,0.624425,35.125775,36.91
+Smooth/Erratic,High Demand,Smooth,Es Teh/Lemontea Refill,SARIMA,5.6690249999999995,6.531375,1.8800249999999998,0.565975,0.499275,15.236699999999999,28.240000000000002
+Smooth/Erratic,High Demand,Smooth,Es Teh/Lemontea Refill,SARIMAX,5.96575,6.78685,2.54275,0.5954999999999999,0.5188,17.799125,29.732499999999998
+Smooth/Erratic,High Demand,Smooth,Es Teh/Lemontea Refill,Seasonal Naive,7.85715,10.08155,-0.571425,0.78455,0.770625,10.5,39.205
+Smooth/Erratic,High Demand,Smooth,Goreng Kembang,LSTM Multivariate,2.7547,3.57975,1.051525,0.48677499999999996,0.47735,8.344125,27.0625
+Smooth/Erratic,High Demand,Smooth,Goreng Kembang,SARIMA,2.55065,3.283725,-0.176325,0.45135000000000003,0.43834999999999996,7.217225,24.83
+Smooth/Erratic,High Demand,Smooth,Goreng Kembang,SARIMAX,2.5213,3.2798249999999998,-0.10270000000000001,0.44605,0.4378,7.307575,24.572499999999998
+Smooth/Erratic,High Demand,Smooth,Goreng Kembang,Seasonal Naive,3.464275,4.1911249999999995,-0.6785749999999999,0.612,0.5583,9.75,33.69
+Smooth/Erratic,High Demand,Smooth,Goreng Panjang,LSTM Multivariate,3.5969499999999996,4.569599999999999,0.6594500000000001,0.649725,0.60935,12.21085,34.832499999999996
+Smooth/Erratic,High Demand,Smooth,Goreng Panjang,SARIMA,3.585925,4.362425,-1.2984,0.6481250000000001,0.5822499999999999,13.156025,33.84
+Smooth/Erratic,High Demand,Smooth,Goreng Panjang,SARIMAX,3.4738,4.245025,-0.878625,0.62785,0.5665,11.5537,32.88
+Smooth/Erratic,High Demand,Smooth,Goreng Panjang,Seasonal Naive,5.0,5.718375,-1.2143000000000002,0.9043,0.76435,9.5,45.5675
+Smooth/Erratic,High Demand,Smooth,Isi Telor Puyuh,LSTM Multivariate,3.03635,3.584325,1.91065,0.534975,0.4865,14.937325,37.325
+Smooth/Erratic,High Demand,Smooth,Isi Telor Puyuh,SARIMA,2.3032500000000002,3.14425,-0.20930000000000004,0.40647500000000003,0.42769999999999997,7.202999999999999,27.4175
+Smooth/Erratic,High Demand,Smooth,Isi Telor Puyuh,SARIMAX,2.302675,3.1173,-0.07719999999999995,0.406375,0.424025,6.829725,27.485
+Smooth/Erratic,High Demand,Smooth,Isi Telor Puyuh,Seasonal Naive,3.5357000000000003,4.3174,-0.32142499999999996,0.623775,0.5865750000000001,9.75,42.7475
+Smooth/Erratic,High Demand,Smooth,Kemasan,LSTM Multivariate,7.02105,8.1451,4.10485,0.9123249999999999,0.794075,28.733925,107.785
+Smooth/Erratic,High Demand,Smooth,Kemasan,SARIMA,5.2166250000000005,6.698675,0.9170499999999999,0.6785749999999999,0.6535500000000001,17.729599999999998,78.91499999999999
+Smooth/Erratic,High Demand,Smooth,Kemasan,SARIMAX,5.583024999999999,7.1498,0.8982749999999999,0.7259500000000001,0.6973750000000001,21.224925,85.4
+Smooth/Erratic,High Demand,Smooth,Kemasan,Seasonal Naive,7.6785499999999995,9.394375,0.17857499999999993,0.9984,0.9157750000000001,23.75,108.1525
+Smooth/Erratic,High Demand,Smooth,Mie Ayam,LSTM Multivariate,6.987875,8.9672,0.787425,0.8510749999999999,0.810625,12.511825,36.754999999999995
+Smooth/Erratic,High Demand,Smooth,Mie Ayam,SARIMA,6.6706,9.110949999999999,0.189975,0.812375,0.82395,17.7323,35.1625
+Smooth/Erratic,High Demand,Smooth,Mie Ayam,SARIMAX,6.55305,9.018149999999999,-0.12240000000000006,0.79815,0.815825,18.187350000000002,34.4525
+Smooth/Erratic,High Demand,Smooth,Mie Ayam,Seasonal Naive,9.321425,12.80505,0.17857500000000004,1.13465,1.155875,25.75,49.660000000000004
+Smooth/Erratic,High Demand,Smooth,Mie Kuning/Putih,LSTM Multivariate,10.14525,12.51935,4.0083,0.805025,0.797825,49.424475,41.667500000000004
+Smooth/Erratic,High Demand,Smooth,Mie Kuning/Putih,SARIMA,8.2147,11.056049999999999,0.7007000000000002,0.652575,0.704875,33.2172,32.09
+Smooth/Erratic,High Demand,Smooth,Mie Kuning/Putih,SARIMAX,8.53635,11.109,1.771825,0.678075,0.70825,36.00335,33.6525
+Smooth/Erratic,High Demand,Smooth,Mie Kuning/Putih,Seasonal Naive,12.25,15.16525,-1.75,0.973425,0.967625,32.75,48.03
+Smooth/Erratic,High Demand,Smooth,Somay,LSTM Multivariate,4.968975,5.846550000000001,2.1416749999999998,0.608325,0.542175,20.966275,36.95
+Smooth/Erratic,High Demand,Smooth,Somay,SARIMA,4.434950000000001,5.182575,-0.6542250000000001,0.5439,0.481525,13.78555,31.34
+Smooth/Erratic,High Demand,Smooth,Somay,SARIMAX,4.333325,5.102625,-0.40029999999999993,0.5315000000000001,0.474125,11.58985,30.66
+Smooth/Erratic,High Demand,Smooth,Somay,Seasonal Naive,5.75,6.706675000000001,-0.60715,0.7042499999999999,0.62265,12.75,41.1575
+Smooth/Erratic,High Demand,Smooth,Tahu,LSTM Multivariate,7.180975,8.528125,3.342,0.7266,0.653275,28.909425,44.89
+Smooth/Erratic,High Demand,Smooth,Tahu,SARIMA,7.05025,8.2955,2.7697000000000003,0.714175,0.6359250000000001,25.2901,44.4675
+Smooth/Erratic,High Demand,Smooth,Tahu,SARIMAX,7.012074999999999,8.233225,2.703875,0.71035,0.631175,24.187575,44.182500000000005
+Smooth/Erratic,High Demand,Smooth,Tahu,Seasonal Naive,7.2143,9.607575,0.0,0.731175,0.73695,21.0,44.765
+Smooth/Erratic,Medium Demand,Erratic,Bakso Jumbo Merekah,LSTM Multivariate,1.6612500000000001,2.043075,0.2208,0.34515,0.265475,4.163,72.06
+Smooth/Erratic,Medium Demand,Erratic,Bakso Jumbo Merekah,SARIMA,1.854825,2.200675,0.665725,0.3855,0.285875,6.3819,84.4875
+Smooth/Erratic,Medium Demand,Erratic,Bakso Jumbo Merekah,SARIMAX,2.0237249999999998,2.3298,0.989475,0.42012499999999997,0.302425,7.5076,94.29249999999999
+Smooth/Erratic,Medium Demand,Erratic,Bakso Jumbo Merekah,Seasonal Naive,1.785725,2.5978000000000003,-0.21427499999999994,0.372275,0.33799999999999997,8.0,75.36
+Smooth/Erratic,Medium Demand,Erratic,Mie Gebres,LSTM Multivariate,1.5516,1.78105,-0.06457499999999998,0.7968500000000001,0.6626,4.677325000000001,91.985
+Smooth/Erratic,Medium Demand,Erratic,Mie Gebres,SARIMA,1.522675,1.779725,0.145825,0.78205,0.662125,5.480275,93.71
+Smooth/Erratic,Medium Demand,Erratic,Mie Gebres,SARIMAX,1.55485,1.829175,-0.13402500000000003,0.7986249999999999,0.6805749999999999,5.31195,91.19749999999999
+Smooth/Erratic,Medium Demand,Erratic,Mie Gebres,Seasonal Naive,1.9643,2.49615,-0.03570000000000004,1.009,0.928575,7.25,121.625
+Smooth/Erratic,Medium Demand,Smooth,Air Mineral,LSTM Multivariate,2.7623,3.27425,0.9471,0.714,0.62335,12.3173,55.1775
+Smooth/Erratic,Medium Demand,Smooth,Air Mineral,SARIMA,2.7259,3.195925,-0.256425,0.70555,0.609075,11.903550000000001,49.38
+Smooth/Erratic,Medium Demand,Smooth,Air Mineral,SARIMAX,2.701925,3.147075,-0.002075000000000049,0.699225,0.599675,11.4605,49.8725
+Smooth/Erratic,Medium Demand,Smooth,Air Mineral,Seasonal Naive,3.42855,4.1724499999999995,-0.5714,0.888625,0.795975,10.5,59.5225
+Smooth/Erratic,Medium Demand,Smooth,Bakso Telur Asin,LSTM Multivariate,0.96695,1.178,0.433,0.45955,0.43635,3.031025,50.47
+Smooth/Erratic,Medium Demand,Smooth,Bakso Telur Asin,SARIMA,0.840375,1.104025,0.123425,0.399675,0.4091,2.300025,43.83
+Smooth/Erratic,Medium Demand,Smooth,Bakso Telur Asin,SARIMAX,0.876375,1.125475,0.18555,0.416625,0.416875,2.4838750000000003,45.9
+Smooth/Erratic,Medium Demand,Smooth,Bakso Telur Asin,Seasonal Naive,1.321425,1.5848499999999999,-0.035725,0.627925,0.587125,2.25,69.145
+Smooth/Erratic,Medium Demand,Smooth,Bakso Urat Jumbo,LSTM Multivariate,3.5217,4.155825,-1.047375,0.7737499999999999,0.6954,8.623625,33.082499999999996
+Smooth/Erratic,Medium Demand,Smooth,Bakso Urat Jumbo,SARIMA,3.4834500000000004,4.261125,-1.5939,0.76535,0.713125,11.157350000000001,32.5725
+Smooth/Erratic,Medium Demand,Smooth,Bakso Urat Jumbo,SARIMAX,3.544625,4.3626000000000005,-1.8836750000000002,0.7788,0.73015,13.185500000000001,33.1125
+Smooth/Erratic,Medium Demand,Smooth,Bakso Urat Jumbo,Seasonal Naive,4.678575,5.5644,-1.3214000000000001,1.028625,0.9319999999999999,9.75,43.36
+Smooth/Erratic,Medium Demand,Smooth,Es Jeruk,LSTM Multivariate,1.455025,1.694575,0.44285,0.758925,0.64495,3.319375,86.9875
+Smooth/Erratic,Medium Demand,Smooth,Es Jeruk,SARIMA,1.56635,1.87375,0.394675,0.81705,0.713125,3.5446750000000002,94.9125
+Smooth/Erratic,Medium Demand,Smooth,Es Jeruk,SARIMAX,1.41985,1.6787,0.146575,0.7404499999999999,0.638875,4.096875,84.72
+Smooth/Erratic,Medium Demand,Smooth,Es Jeruk,Seasonal Naive,2.250025,2.5790249999999997,0.03572499999999999,1.172475,0.981525,5.75,127.3575
+Smooth/Erratic,Medium Demand,Smooth,Goreng Isi Ayam,LSTM Multivariate,3.2001,3.723875,1.7797,0.73395,0.6456500000000001,12.457899999999999,61.052499999999995
+Smooth/Erratic,Medium Demand,Smooth,Goreng Isi Ayam,SARIMA,2.8545249999999998,3.3904,1.1472250000000002,0.6547,0.5881000000000001,8.223075,54.1825
+Smooth/Erratic,Medium Demand,Smooth,Goreng Isi Ayam,SARIMAX,2.8424,3.381325,1.090725,0.651925,0.586525,7.9685500000000005,53.9075
+Smooth/Erratic,Medium Demand,Smooth,Goreng Isi Ayam,Seasonal Naive,3.1786,3.8538,-0.32142499999999996,0.730325,0.6687,4.75,60.362500000000004
+Smooth/Erratic,Medium Demand,Smooth,Isi Telor Ayam,LSTM Multivariate,1.070775,1.32805,0.35252500000000003,0.620975,0.519925,4.053275,71.48
+Smooth/Erratic,Medium Demand,Smooth,Isi Telor Ayam,SARIMA,1.06965,1.2815,0.002700000000000008,0.619675,0.5016,3.27205,66.4825
+Smooth/Erratic,Medium Demand,Smooth,Isi Telor Ayam,SARIMAX,1.06165,1.2756750000000001,0.03917499999999999,0.6151,0.499325,3.163175,66.42
+Smooth/Erratic,Medium Demand,Smooth,Isi Telor Ayam,Seasonal Naive,1.25,1.584975,0.03572500000000001,0.724025,0.6198999999999999,3.75,79.0275
+Smooth/Erratic,Medium Demand,Smooth,Lontong,LSTM Multivariate,2.4639,2.862725,0.877175,0.742675,0.6838500000000001,6.50525,50.34
+Smooth/Erratic,Medium Demand,Smooth,Lontong,SARIMA,2.4615,2.809575,0.2601,0.7417499999999999,0.67125,5.94875,49.765
+Smooth/Erratic,Medium Demand,Smooth,Lontong,SARIMAX,2.376175,2.6485,0.188775,0.71585,0.6326499999999999,3.7311750000000004,47.89
+Smooth/Erratic,Medium Demand,Smooth,Lontong,Seasonal Naive,3.6428499999999997,4.1535,-0.714275,1.0974,0.992475,10.0,73.4625
+Smooth/Erratic,Medium Demand,Smooth,Pangsit Mie,LSTM Multivariate,2.636325,3.027125,1.1363750000000001,0.726275,0.6272,13.595625,70.57249999999999
+Smooth/Erratic,Medium Demand,Smooth,Pangsit Mie,SARIMA,2.49475,2.8814,0.59535,0.687275,0.596875,11.229025,66.1875
+Smooth/Erratic,Medium Demand,Smooth,Pangsit Mie,SARIMAX,2.4717,2.8640499999999998,0.6116999999999999,0.6809,0.593275,11.0341,65.6775
+Smooth/Erratic,Medium Demand,Smooth,Pangsit Mie,Seasonal Naive,3.178575,3.938675,-0.035699999999999954,0.8769,0.8162,10.25,79.2575
+Smooth/Erratic,Medium Demand,Smooth,Tahu Putih,LSTM Multivariate,3.53635,4.313125,1.933725,0.72235,0.6893,13.536024999999999,70.3125
+Smooth/Erratic,Medium Demand,Smooth,Tahu Putih,SARIMA,3.6032249999999997,4.018825,0.362225,0.736075,0.64235,11.271825,70.9975
+Smooth/Erratic,Medium Demand,Smooth,Tahu Putih,SARIMAX,3.5547,3.979125,0.46709999999999996,0.726125,0.63595,11.444975,69.3225
+Smooth/Erratic,Medium Demand,Smooth,Tahu Putih,Seasonal Naive,4.6785499999999995,5.6804,-1.0356999999999998,0.9554500000000001,0.907925,9.75,87.1325

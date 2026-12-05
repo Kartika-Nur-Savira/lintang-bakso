@@ -41,33 +41,55 @@ EXOG_FEATURE_COLUMNS: List[str] = [
     'day_Saturday',
 ]
 
+# V2: 6 dummy hari (drop_first -> Friday sebagai referensi) + is_holiday, tanpa is_weekend & is_open
+EXOG_FEATURE_COLUMNS_V2: List[str] = [
+    'day_Monday',
+    'day_Saturday',
+    'day_Sunday',
+    'day_Thursday',
+    'day_Tuesday',
+    'day_Wednesday',
+    'is_holiday',
+]
+
 
 def build_exog_matrix(
     dates: pd.DatetimeIndex,
     is_open: Optional[pd.Series] = None,
+    version: str = 'v1',
 ) -> pd.DataFrame:
     """
     Membentuk matriks variabel eksogen kalender berperingkat penuh (full-rank, bebas multikolinearitas)
     dan bebas data leakage untuk dipakai bersama oleh SARIMAX dan LSTM Multivariate:
-    - is_weekend : 1 untuk Sabtu/Minggu, 0 lainnya
-    - is_open    : 1 untuk hari operasional buka, 0 untuk toko tutup
-    - is_holiday : 1 untuk Hari Libur Nasional Indonesia 2026 (SKB 3 Menteri), 0 lainnya
-    - day_*      : dummy Senin–Kamis & Sabtu (Jumat = referensi hari kerja, Minggu = is_weekend - day_Saturday)
+
+    version='v1' (lama, dipertahankan untuk perbandingan):
+    - is_weekend, is_open, is_holiday, 5 dummy hari (Monday..Thursday, Saturday)
+
+    version='v2' (baru, sesuai revisi metodologi):
+    - 6 dummy hari (drop_first -> Friday sebagai referensi) + is_holiday
+    - Tanpa is_weekend dan is_open
     """
     idx = pd.DatetimeIndex(dates)
     exog_df = pd.DataFrame(index=idx)
-    exog_df['is_weekend'] = idx.dayofweek.isin([5, 6]).astype(int)
-    if is_open is not None:
-        exog_df['is_open'] = pd.Series(is_open.values, index=idx).astype(int)
-    else:
-        exog_df['is_open'] = 1
     exog_df['is_holiday'] = idx.strftime('%Y-%m-%d').isin(INDONESIA_HOLIDAYS_2026).astype(int)
 
     day_names = idx.day_name()
-    for d in ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Saturday']:
-        exog_df[f'day_{d}'] = (day_names == d).astype(int)
+    if version == 'v2':
+        for d in ['Monday', 'Saturday', 'Sunday', 'Thursday', 'Tuesday', 'Wednesday']:
+            exog_df[f'day_{d}'] = (day_names == d).astype(int)
+        return exog_df[EXOG_FEATURE_COLUMNS_V2]
 
-    return exog_df[EXOG_FEATURE_COLUMNS]
+    if version == 'v1':
+        exog_df['is_weekend'] = idx.dayofweek.isin([5, 6]).astype(int)
+        if is_open is not None:
+            exog_df['is_open'] = pd.Series(is_open.values, index=idx).astype(int)
+        else:
+            exog_df['is_open'] = 1
+        for d in ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Saturday']:
+            exog_df[f'day_{d}'] = (day_names == d).astype(int)
+        return exog_df[EXOG_FEATURE_COLUMNS]
+
+    raise ValueError(f"Unknown exog version: {version!r}. Expected 'v1' or 'v2'.")
 
 
 def load_raw_data(filepath: str = "data/daily_item_demand.csv") -> pd.DataFrame:
@@ -243,30 +265,32 @@ def prepare_item_series(
     target_col: str = 'qty_payment',
     closed_handling: str = 'day_of_week_median',
     causal_impute: bool = True,
+    impute_closed: bool = True,
+    exog_version: str = 'v1',
 ) -> Tuple[pd.Series, pd.DataFrame]:
     """
     Mengekstrak series target dan matriks fitur eksogen untuk 1 produk spesifik.
     
     Metodologi Penanganan Hari Toko Tutup (is_open == False):
-    - Pada hari toko tutup, tidak ada aktivitas penjualan. Permintaan riil pelanggan tidak teramati.
-    - Untuk menjaga kontinuitas time series tanpa data leakage:
-      1. Jika closed_handling == 'day_of_week_median' dan causal_impute == True:
-         Setiap tanggal tutup t diimputasi memakai median hari yang sama HANYA dari observasi
-         sebelum t (idx < t & is_open), sehingga data periode uji masa depan tidak bocor.
-      2. Jika closed_handling == 'linear': Interpolasi linier (causal bfill/ffill bila non-causal).
-      3. Jika closed_handling == 'zero': Mengisi dengan 0.
-      
-    Fitur Eksogen (full-rank, identik untuk SARIMAX & LSTM Multivariate):
-    - is_weekend, is_open, is_holiday, day_Monday..day_Thursday, day_Saturday
+    - Jika impute_closed == False (SARIMA/SARIMAX V2):
+      Nilai target pada hari toko tutup dibiarkan NaN tanpa imputasi agar state-space
+      Kalman filter menangani missing observation secara alami.
+    - Jika impute_closed == True (LSTM dengan causal_impute=True):
+      1. closed_handling == 'day_of_week_median' & causal_impute=True: median hari yang sama
+         hanya dari observasi sebelum t (idx < t & is_open).
+      2. closed_handling == 'linear': interpolasi linier.
+      3. closed_handling == 'zero': mengisi dengan 0.
     """
     item_df = df[df['item_name'] == item_name].copy()
     item_df = item_df.sort_values('date').set_index('date')
     
     # Target series
-    target_series = item_df[target_col].copy()
+    target_series = item_df[target_col].astype(float).copy()
+    if 'is_open' in item_df.columns:
+        target_series.loc[item_df['is_open'] == False] = np.nan
     
-    # Tangani hari tutup jika ada nilai NaN
-    if target_series.isnull().any():
+    # Tangani hari tutup jika imputasi diaktifkan
+    if impute_closed and closed_handling != 'none' and target_series.isnull().any():
         if closed_handling == 'day_of_week_median':
             if causal_impute:
                 for idx in target_series[target_series.isnull()].index:
@@ -292,16 +316,19 @@ def prepare_item_series(
     target_series = target_series.asfreq('D')
     
     # Matriks Fitur Eksogen yang identik & bebas multikolinearitas
-    exog_df = build_exog_matrix(item_df.index, is_open=item_df['is_open']).asfreq('D')
+    exog_df = build_exog_matrix(item_df.index, is_open=item_df['is_open'], version=exog_version).asfreq('D')
     
     return target_series, exog_df
 
 
-def generate_future_exog(last_date: pd.Timestamp, horizon: int = 7) -> pd.DataFrame:
+def generate_future_exog(
+    last_date: pd.Timestamp,
+    horizon: int = 7,
+    version: str = 'v1',
+) -> pd.DataFrame:
     """
     Menghasilkan matriks fitur eksogen untuk horizon prediksi 7 hari ke depan.
     Seluruh fitur bersifat deterministik kalender (known future events), bebas data leakage.
-    Asumsi: Selama horizon ke depan, toko beroperasi normal (is_open = 1).
     """
     future_dates = pd.date_range(start=last_date + pd.Timedelta(days=1), periods=horizon, freq='D')
-    return build_exog_matrix(future_dates, is_open=None)
+    return build_exog_matrix(future_dates, is_open=None, version=version)
