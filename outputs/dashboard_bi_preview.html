@@ -1786,20 +1786,20 @@
                                 <span class="kpi-label">Proyeksi Permintaan 7 Hari</span>
                                 <span class="growth-badge green-light">Model Champion</span>
                             </div>
-                            <div class="kpi-value" id="kpiPredDemandTotal">2.289 Porsi</div>
-                            <div class="kpi-subtext">Formula: &sum;(&ycirc;<sub>t+h</sub>) seluruh 69 menu</div>
+                            <div class="kpi-value" id="kpiPredDemandTotal">2.360 Porsi</div>
+                            <div class="kpi-subtext">2 aturan: 25 SARIMAX + 38 Croston SBA (6 inactive = 0)</div>
                         </div>
-                        <div class="kpi-link"><span>SARIMA / SARIMAX / Croston SBA</span><span>✓</span></div>
+                        <div class="kpi-link"><span>SARIMAX(1,0,1)(0,0,0)[7] &amp; Croston SBA V4</span><span>✓</span></div>
                     </div>
 
                     <div class="kpi-card">
                         <div>
                             <div class="kpi-card-top">
-                                <span class="kpi-label">Rekomendasi Stok Dapur Aman</span>
-                                <span class="growth-badge mint">+5.0% Safety Buffer</span>
+                                <span class="kpi-label">Stok Pengaman Mingguan (Pooled P90)</span>
+                                <span class="growth-badge mint">Coverage 91.7% Holdout</span>
                             </div>
-                            <div class="kpi-value" id="kpiPredStockTotal">2.562 Unit</div>
-                            <div class="kpi-subtext">Formula: &lceil;&ycirc; &times; 1.05&rceil;</div>
+                            <div class="kpi-value" id="kpiPredStockTotal">3.324 Unit</div>
+                            <div class="kpi-subtext">Pooled P80 = 2.829 unit | Kuantil error 7-hari</div>
                         </div>
                         <div class="kpi-link"><span>Pencegah Risiko Stockout Weekend</span><span>🛡️</span></div>
                     </div>
@@ -1822,16 +1822,68 @@
                     <div class="card-header-row">
                         <div class="card-title-group">
                             <h3 id="predChartTitle">Proyeksi Permintaan 7 Hari ke Depan: Bakso Kecil</h3>
-                            <p id="predChartSubtitle">Model Terpilih (AIC): <strong>SARIMA (0,1,1)(0,1,1)[7]</strong> (66/69 menu; SARIMAX pada 3 menu)</p>
+                            <p id="predChartSubtitle">Model V4: <strong>SARIMAX(1,0,1)(0,0,0)[7]</strong> (25 menu rutin) + <strong>Croston SBA</strong> (38 menu aktif)</p>
                         </div>
                         <div class="header-controls">
                             <select id="predItemSelector" onchange="changePredictedItem(this.value)" style="padding: 7px 12px; border-radius: 12px; border: 1px solid var(--border-color); font-size: 13px; font-weight: 600; outline: none; background: white;">
-                                <option value="Bakso Kecil">Bakso Kecil (High Demand × Smooth - SARIMA)</option>
-                                <option value="Mie Kuning/Putih">Mie Kuning/Putih (High Demand × Smooth - SARIMA)</option>
-                                <option value="Es Teh/Lemontea Refill">Es Teh Refill (High Demand × Smooth - SARIMA)</option>
-                                <option value="Bakso Telur Asin">Bakso Telur Asin (Medium Demand × Smooth - SARIMA)</option>
-                                <option value="Mie Spicy Barbeque">Mie Spicy Barbeque (Low Demand × Intermittent - SARIMA / Croston)</option>
-                                <option value="Bakso Beranak">Bakso Beranak (Sparse Demand × Intermittent - Croston SBA)</option>
+                                <option value="Bakso Kecil">Bakso Kecil (High Demand × Smooth - SARIMAX)</option>
+                                <option value="Mie Kuning/Putih">Mie Kuning/Putih (High Demand × Smooth - SARIMAX)</option>
+                                <option value="Es Teh/Lemontea Refill">Es Teh/Lemontea Refill (High Demand × Smooth - SARIMAX)</option>
+                                <option value="Bakso Urat Kecil">Bakso Urat Kecil (High Demand × Smooth - SARIMAX)</option>
+                                <option value="Tahu">Tahu (High Demand × Smooth - SARIMAX)</option>
+                                <option value="Mie Ayam">Mie Ayam (High Demand × Smooth - SARIMAX)</option>
+                                <option value="Bakso Isi Keju">Bakso Isi Keju (High Demand × Smooth - SARIMAX)</option>
+                                <option value="Somay">Somay (High Demand × Smooth - SARIMAX)</option>
+                                <option value="Goreng Panjang">Goreng Panjang (High Demand × Smooth - SARIMAX)</option>
+                                <option value="Bakso Urat Jumbo">Bakso Urat Jumbo (Medium Demand × Smooth - SARIMAX)</option>
+                                <option value="Bakso Goreng">Bakso Goreng (High Demand × Smooth - SARIMAX)</option>
+                                <option value="Bakso Jamur">Bakso Jamur (High Demand × Smooth - SARIMAX)</option>
+                                <option value="Goreng Kembang">Goreng Kembang (High Demand × Smooth - SARIMAX)</option>
+                                <option value="Isi Telor Puyuh">Isi Telor Puyuh (High Demand × Smooth - SARIMAX)</option>
+                                <option value="Es Teler Regular">Es Teler Regular (Medium Demand × Intermittent - Croston SBA)</option>
+                                <option value="Tahu Putih">Tahu Putih (Medium Demand × Smooth - SARIMAX)</option>
+                                <option value="Kemasan">Kemasan (High Demand × Smooth - SARIMAX)</option>
+                                <option value="Air Mineral">Air Mineral (Medium Demand × Smooth - SARIMAX)</option>
+                                <option value="Goreng Isi Ayam">Goreng Isi Ayam (Medium Demand × Smooth - SARIMAX)</option>
+                                <option value="Lontong">Lontong (Medium Demand × Smooth - SARIMAX)</option>
+                                <option value="Pangsit Mie">Pangsit Mie (Medium Demand × Smooth - SARIMAX)</option>
+                                <option value="Bakso Mercon Besar">Bakso Mercon Besar (Medium Demand × Intermittent - Croston SBA)</option>
+                                <option value="Bakso Jumbo Merekah">Bakso Jumbo Merekah (Medium Demand × Erratic - SARIMAX)</option>
+                                <option value="Mie Gebres">Mie Gebres (Medium Demand × Erratic - SARIMAX)</option>
+                                <option value="Bakso Telur Asin">Bakso Telur Asin (Medium Demand × Smooth - SARIMAX)</option>
+                                <option value="Es Jeruk">Es Jeruk (Medium Demand × Smooth - SARIMAX)</option>
+                                <option value="Sweet Corn">Sweet Corn (Medium Demand × Lumpy - Croston SBA)</option>
+                                <option value="Teh Hangat">Teh Hangat (Medium Demand × Intermittent - Croston SBA)</option>
+                                <option value="Isi Telor Ayam">Isi Telor Ayam (Medium Demand × Smooth - SARIMAX)</option>
+                                <option value="Miki Miki Stik">Miki Miki Stik (Medium Demand × Lumpy - Croston SBA)</option>
+                                <option value="Jeruk Hangat">Jeruk Hangat (Medium Demand × Intermittent - Croston SBA)</option>
+                                <option value="Tetelan">Tetelan (Low Demand × Intermittent - Croston SBA)</option>
+                                <option value="Strawbery Crispy">Strawbery Crispy (Low Demand × Lumpy - Croston SBA)</option>
+                                <option value="Coffee Crispy">Coffee Crispy (Low Demand × Lumpy - Croston SBA)</option>
+                                <option value="Es Teler Large">Es Teler Large (Low Demand × Intermittent - Croston SBA)</option>
+                                <option value="Miki Double Choco">Miki Double Choco (Low Demand × Lumpy - Croston SBA)</option>
+                                <option value="Sundae Coklat">Sundae Coklat (Low Demand × Intermittent - Croston SBA)</option>
+                                <option value="Bakso Kotak">Bakso Kotak (Low Demand × Intermittent - Croston SBA)</option>
+                                <option value="Nanas Stik">Nanas Stik (Low Demand × Lumpy - Croston SBA)</option>
+                                <option value="Es Teh Tawar">Es Teh Tawar (Low Demand × Intermittent - Croston SBA)</option>
+                                <option value="Teh Botol">Teh Botol (Low Demand × Intermittent - Croston SBA)</option>
+                                <option value="Mie Spicy Barbeque">Mie Spicy Barbeque (Low Demand × Intermittent - Croston SBA)</option>
+                                <option value="Chocolate Crispy">Chocolate Crispy (Low Demand × Intermittent - Croston SBA)</option>
+                                <option value="Mie Blackpepper">Mie Blackpepper (Low Demand × Intermittent - Croston SBA)</option>
+                                <option value="Halus Special">Halus Special (Medium Demand × Lumpy - Croston SBA)</option>
+                                <option value="Choco Malt">Choco Malt (Medium Demand × Lumpy - Croston SBA)</option>
+                                <option value="Bakso Jagung">Bakso Jagung (Low Demand × Intermittent - Croston SBA)</option>
+                                <option value="Teh Hangat Tawar">Teh Hangat Tawar (Low Demand × Intermittent - Croston SBA)</option>
+                                <option value="Semangka Stik">Semangka Stik (Low Demand × Lumpy - Croston SBA)</option>
+                                <option value="Mie Barbeque">Mie Barbeque (Low Demand × Intermittent - Croston SBA)</option>
+                                <option value="Mochi Coklat">Mochi Coklat (Low Demand × Intermittent - Croston SBA)</option>
+                                <option value="Taro Crispy">Taro Crispy (Sparse Demand × Intermittent - Croston SBA)</option>
+                                <option value="Air Putih">Air Putih (Sparse Demand × Intermittent - Croston SBA)</option>
+                                <option value="Mochi Vanila">Mochi Vanila (Sparse Demand × Intermittent - Croston SBA)</option>
+                                <option value="Bingo Cone">Bingo Cone (Sparse Demand × Lumpy - Croston SBA)</option>
+                                <option value="Choco Melt">Choco Melt (Sparse Demand × Intermittent - Croston SBA)</option>
+                                <option value="Markisa Stik">Markisa Stik (Sparse Demand × Intermittent - Croston SBA)</option>
+                                <option value="Bakso Beranak">Bakso Beranak (Sparse Demand × Intermittent - Inactive (>=180d Zero))</option>
                             </select>
                         </div>
                     </div>
@@ -1844,8 +1896,8 @@
                 <div class="content-card">
                     <div class="card-header-row">
                         <div class="card-title-group">
-                            <h3>Rekomendasi Stok Dapur 7 Hari ke Depan (Dihitung Berdasarkan Data Input)</h3>
-                            <p>Rumus stok aman: &lceil;Prediksi Permintaan &times; 1.05&rceil;</p>
+                            <h3>Rekomendasi Stok Dapur 7 Hari ke Depan (Hasil Modeling V4 Aktual)</h3>
+                            <p>Kuantil P80 &amp; P90 dihitung dari error mingguan pooled per tier (tanpa penjumlahan kuantil harian)</p>
                         </div>
                     </div>
                     <div class="table-responsive">
@@ -2845,42 +2897,32 @@
             });
         }
 
-        // Update Predictive Demand Table via Formula
+const V4_MODEL_DATA = {"total_ceil": 2360, "total_p80": 2829, "total_p90": 3324, "n_active": 63, "n_inactive": 6, "n_sarimax": 25, "n_croston": 38, "ordered_items": ["Bakso Kecil", "Mie Kuning/Putih", "Es Teh/Lemontea Refill", "Bakso Urat Kecil", "Tahu", "Mie Ayam", "Bakso Isi Keju", "Somay", "Goreng Panjang", "Bakso Urat Jumbo", "Bakso Goreng", "Bakso Jamur", "Goreng Kembang", "Isi Telor Puyuh", "Es Teler Regular", "Tahu Putih", "Kemasan", "Air Mineral", "Goreng Isi Ayam", "Lontong", "Pangsit Mie", "Bakso Mercon Besar", "Bakso Jumbo Merekah", "Mie Gebres", "Bakso Telur Asin", "Es Jeruk", "Sweet Corn", "Teh Hangat", "Isi Telor Ayam", "Miki Miki Stik", "Jeruk Hangat", "Tetelan", "Strawbery Crispy", "Coffee Crispy", "Es Teler Large", "Miki Double Choco", "Sundae Coklat", "Bakso Kotak", "Nanas Stik", "Es Teh Tawar", "Teh Botol", "Mie Spicy Barbeque", "Chocolate Crispy", "Mie Blackpepper", "Halus Special", "Choco Malt", "Bakso Jagung", "Teh Hangat Tawar", "Semangka Stik", "Mie Barbeque", "Mochi Coklat", "Taro Crispy", "Air Putih", "Mochi Vanila", "Bingo Cone", "Choco Melt", "Markisa Stik", "Bakso Pedas", "Urat Merekah", "Bakso Bulan Gemoy", "Fruizzy Grape", "Sundae Strawberry", "Jeruk Stik", "Kuah Pedas", "Merapi Beranak", "Crispy Balls", "Bakso Beranak", "Ceker", "Mie Teriyaki"], "items": {"Bakso Kecil": {"category": "Bakso", "demand_tier": "High Demand", "sbc_class": "Smooth", "model": "SARIMAX", "is_inactive": false, "mean_raw": 349.6, "ceil": 350, "p80": 392, "p90": 422, "actual_7d": [51.0, 44.0, 67.0, 92.0, 28.0, 57.0, 39.0, null, null, null, null, null, null, null], "forecast_7d": [null, null, null, null, null, null, 39.0, 45.15, 55.26, 64.09, 45.01, 44.73, 51.88, 43.42]}, "Mie Kuning/Putih": {"category": "Bakso", "demand_tier": "High Demand", "sbc_class": "Smooth", "model": "SARIMAX", "is_inactive": false, "mean_raw": 203.4, "ceil": 204, "p80": 229, "p90": 247, "actual_7d": [18.0, 40.0, 29.0, 39.0, 28.0, 20.0, 22.0, null, null, null, null, null, null, null], "forecast_7d": [null, null, null, null, null, null, 22.0, 26.99, 28.72, 38.37, 25.67, 28.29, 29.21, 26.14]}, "Es Teh/Lemontea Refill": {"category": "Minuman", "demand_tier": "High Demand", "sbc_class": "Smooth", "model": "SARIMAX", "is_inactive": false, "mean_raw": 163.2, "ceil": 164, "p80": 187, "p90": 204, "actual_7d": [10.0, 18.0, 19.0, 29.0, 16.0, 30.0, 18.0, null, null, null, null, null, null, null], "forecast_7d": [null, null, null, null, null, null, 18.0, 19.47, 22.43, 27.65, 22.7, 23.67, 25.06, 22.22]}, "Bakso Urat Kecil": {"category": "Bakso", "demand_tier": "High Demand", "sbc_class": "Smooth", "model": "SARIMAX", "is_inactive": false, "mean_raw": 127.3, "ceil": 128, "p80": 144, "p90": 155, "actual_7d": [9.0, 21.0, 21.0, 25.0, 20.0, 16.0, 12.0, null, null, null, null, null, null, null], "forecast_7d": [null, null, null, null, null, null, 12.0, 18.22, 19.09, 19.56, 15.21, 18.56, 19.08, 17.61]}, "Tahu": {"category": "Bakso", "demand_tier": "High Demand", "sbc_class": "Smooth", "model": "SARIMAX", "is_inactive": false, "mean_raw": 126.8, "ceil": 127, "p80": 144, "p90": 157, "actual_7d": [8.0, 15.0, 22.0, 16.0, 11.0, 15.0, 13.0, null, null, null, null, null, null, null], "forecast_7d": [null, null, null, null, null, null, 13.0, 15.72, 16.39, 22.72, 15.55, 18.83, 20.73, 16.89]}, "Mie Ayam": {"category": "Mie", "demand_tier": "High Demand", "sbc_class": "Smooth", "model": "SARIMAX", "is_inactive": false, "mean_raw": 121.8, "ceil": 122, "p80": 138, "p90": 149, "actual_7d": [7.0, 7.0, 25.0, 21.0, 13.0, 24.0, 9.0, null, null, null, null, null, null, null], "forecast_7d": [null, null, null, null, null, null, 9.0, 14.66, 14.96, 20.58, 17.22, 18.01, 21.0, 15.34]}, "Bakso Isi Keju": {"category": "Bakso", "demand_tier": "High Demand", "sbc_class": "Smooth", "model": "SARIMAX", "is_inactive": false, "mean_raw": 120.2, "ceil": 121, "p80": 135, "p90": 146, "actual_7d": [5.0, 19.0, 22.0, 20.0, 11.0, 17.0, 20.0, null, null, null, null, null, null, null], "forecast_7d": [null, null, null, null, null, null, 20.0, 16.85, 17.57, 23.79, 14.93, 15.78, 15.57, 15.69]}, "Somay": {"category": "Bakso", "demand_tier": "High Demand", "sbc_class": "Smooth", "model": "SARIMAX", "is_inactive": false, "mean_raw": 109.3, "ceil": 110, "p80": 125, "p90": 136, "actual_7d": [11.0, 22.0, 20.0, 18.0, 11.0, 10.0, 17.0, null, null, null, null, null, null, null], "forecast_7d": [null, null, null, null, null, null, 17.0, 13.17, 15.66, 18.56, 13.39, 17.35, 17.58, 13.61]}, "Goreng Panjang": {"category": "Gorengan", "demand_tier": "High Demand", "sbc_class": "Smooth", "model": "SARIMAX", "is_inactive": false, "mean_raw": 87.8, "ceil": 88, "p80": 98, "p90": 106, "actual_7d": [9.0, 15.0, 15.0, 11.0, 14.0, 15.0, 15.0, null, null, null, null, null, null, null], "forecast_7d": [null, null, null, null, null, null, 15.0, 11.62, 12.9, 14.92, 10.93, 12.04, 12.87, 12.47]}, "Bakso Urat Jumbo": {"category": "Bakso", "demand_tier": "Medium Demand", "sbc_class": "Smooth", "model": "SARIMAX", "is_inactive": false, "mean_raw": 79.7, "ceil": 80, "p80": 90, "p90": 97, "actual_7d": [8.0, 14.0, 12.0, 15.0, 13.0, 13.0, 12.0, null, null, null, null, null, null, null], "forecast_7d": [null, null, null, null, null, null, 12.0, 11.33, 12.54, 13.16, 10.42, 11.66, 10.66, 9.89]}, "Bakso Goreng": {"category": "Gorengan", "demand_tier": "High Demand", "sbc_class": "Smooth", "model": "SARIMAX", "is_inactive": false, "mean_raw": 74.2, "ceil": 75, "p80": 84, "p90": 91, "actual_7d": [7.0, 3.0, 15.0, 15.0, 12.0, 7.0, 9.0, null, null, null, null, null, null, null], "forecast_7d": [null, null, null, null, null, null, 9.0, 11.27, 11.17, 12.23, 8.27, 10.08, 10.35, 10.85]}, "Bakso Jamur": {"category": "Bakso", "demand_tier": "High Demand", "sbc_class": "Smooth", "model": "SARIMAX", "is_inactive": false, "mean_raw": 74.8, "ceil": 75, "p80": 85, "p90": 92, "actual_7d": [7.0, 9.0, 16.0, 11.0, 12.0, 12.0, 12.0, null, null, null, null, null, null, null], "forecast_7d": [null, null, null, null, null, null, 12.0, 10.21, 10.08, 13.2, 8.85, 11.15, 11.34, 9.91]}, "Goreng Kembang": {"category": "Gorengan", "demand_tier": "High Demand", "sbc_class": "Smooth", "model": "SARIMAX", "is_inactive": false, "mean_raw": 74.0, "ceil": 75, "p80": 84, "p90": 91, "actual_7d": [9.0, 12.0, 13.0, 17.0, 6.0, 13.0, 10.0, null, null, null, null, null, null, null], "forecast_7d": [null, null, null, null, null, null, 10.0, 8.47, 10.35, 13.74, 8.85, 10.78, 11.39, 10.45]}, "Isi Telor Puyuh": {"category": "Bakso", "demand_tier": "High Demand", "sbc_class": "Smooth", "model": "SARIMAX", "is_inactive": false, "mean_raw": 64.0, "ceil": 65, "p80": 73, "p90": 79, "actual_7d": [4.0, 18.0, 12.0, 7.0, 10.0, 6.0, 7.0, null, null, null, null, null, null, null], "forecast_7d": [null, null, null, null, null, null, 7.0, 8.27, 9.89, 12.37, 7.94, 9.15, 8.18, 8.26]}, "Es Teler Regular": {"category": "Minuman", "demand_tier": "Medium Demand", "sbc_class": "Intermittent", "model": "Croston SBA", "is_inactive": false, "mean_raw": 62.6, "ceil": 63, "p80": 76, "p90": 98, "actual_7d": [25.0, 34.0, 11.0, 14.0, 22.0, 14.0, 11.0, null, null, null, null, null, null, null], "forecast_7d": [null, null, null, null, null, null, 11.0, 8.95, 8.95, 8.95, 8.95, 8.95, 8.95, 8.95]}, "Tahu Putih": {"category": "Bakso", "demand_tier": "Medium Demand", "sbc_class": "Smooth", "model": "SARIMAX", "is_inactive": false, "mean_raw": 54.0, "ceil": 55, "p80": 63, "p90": 69, "actual_7d": [7.0, 9.0, 12.0, 10.0, 8.0, 5.0, 7.0, null, null, null, null, null, null, null], "forecast_7d": [null, null, null, null, null, null, 7.0, 6.52, 7.67, 9.47, 7.2, 7.38, 7.86, 7.95]}, "Kemasan": {"category": "Tambahan", "demand_tier": "High Demand", "sbc_class": "Smooth", "model": "SARIMAX", "is_inactive": false, "mean_raw": 47.4, "ceil": 48, "p80": 58, "p90": 65, "actual_7d": [2.0, 1.0, 4.0, 7.0, 2.0, 3.0, 5.0, null, null, null, null, null, null, null], "forecast_7d": [null, null, null, null, null, null, 5.0, 6.66, 5.77, 10.69, 5.44, 6.63, 7.95, 4.27]}, "Air Mineral": {"category": "Minuman", "demand_tier": "Medium Demand", "sbc_class": "Smooth", "model": "SARIMAX", "is_inactive": false, "mean_raw": 47.7, "ceil": 48, "p80": 56, "p90": 61, "actual_7d": [5.0, 4.0, 3.0, 9.0, 10.0, 6.0, 6.0, null, null, null, null, null, null, null], "forecast_7d": [null, null, null, null, null, null, 6.0, 6.84, 6.09, 7.39, 5.99, 6.78, 7.57, 7.06]}, "Goreng Isi Ayam": {"category": "Gorengan", "demand_tier": "Medium Demand", "sbc_class": "Smooth", "model": "SARIMAX", "is_inactive": false, "mean_raw": 45.9, "ceil": 46, "p80": 54, "p90": 59, "actual_7d": [0.0, 7.0, 5.0, 15.0, 0.0, 7.0, 5.0, null, null, null, null, null, null, null], "forecast_7d": [null, null, null, null, null, null, 5.0, 5.87, 6.9, 7.52, 6.02, 6.21, 7.2, 6.14]}, "Lontong": {"category": "Tambahan", "demand_tier": "Medium Demand", "sbc_class": "Smooth", "model": "SARIMAX", "is_inactive": false, "mean_raw": 37.1, "ceil": 38, "p80": 44, "p90": 48, "actual_7d": [5.0, 6.0, 7.0, 8.0, 1.0, 8.0, 5.0, null, null, null, null, null, null, null], "forecast_7d": [null, null, null, null, null, null, 5.0, 4.75, 4.89, 5.79, 5.24, 5.7, 5.79, 5.0]}, "Pangsit Mie": {"category": "Mie", "demand_tier": "Medium Demand", "sbc_class": "Smooth", "model": "SARIMAX", "is_inactive": false, "mean_raw": 32.2, "ceil": 33, "p80": 39, "p90": 43, "actual_7d": [6.0, 8.0, 4.0, 5.0, 0.0, 2.0, 3.0, null, null, null, null, null, null, null], "forecast_7d": [null, null, null, null, null, null, 3.0, 4.37, 4.71, 5.92, 3.61, 4.3, 4.21, 5.1]}, "Bakso Mercon Besar": {"category": "Bakso", "demand_tier": "Medium Demand", "sbc_class": "Intermittent", "model": "Croston SBA", "is_inactive": false, "mean_raw": 31.6, "ceil": 32, "p80": 52, "p90": 85, "actual_7d": [3.0, 7.0, 0.0, 7.0, 3.0, 7.0, 7.0, null, null, null, null, null, null, null], "forecast_7d": [null, null, null, null, null, null, 7.0, 4.51, 4.51, 4.51, 4.51, 4.51, 4.51, 4.51]}, "Bakso Jumbo Merekah": {"category": "Bakso", "demand_tier": "Medium Demand", "sbc_class": "Erratic", "model": "SARIMAX", "is_inactive": false, "mean_raw": 23.1, "ceil": 24, "p80": 32, "p90": 37, "actual_7d": [1.0, 9.0, 2.0, 2.0, 1.0, 2.0, 2.0, null, null, null, null, null, null, null], "forecast_7d": [null, null, null, null, null, null, 2.0, 2.63, 2.16, 4.13, 3.45, 3.49, 3.36, 3.86]}, "Mie Gebres": {"category": "Mie", "demand_tier": "Medium Demand", "sbc_class": "Erratic", "model": "SARIMAX", "is_inactive": false, "mean_raw": 16.0, "ceil": 17, "p80": 19, "p90": 20, "actual_7d": [1.0, 0.0, 3.0, 3.0, 4.0, 3.0, 4.0, null, null, null, null, null, null, null], "forecast_7d": [null, null, null, null, null, null, 4.0, 2.42, 1.85, 2.34, 1.98, 2.77, 2.27, 2.41]}, "Bakso Telur Asin": {"category": "Bakso", "demand_tier": "Medium Demand", "sbc_class": "Smooth", "model": "SARIMAX", "is_inactive": false, "mean_raw": 15.2, "ceil": 16, "p80": 18, "p90": 20, "actual_7d": [0.0, 4.0, 4.0, 3.0, 2.0, 1.0, 2.0, null, null, null, null, null, null, null], "forecast_7d": [null, null, null, null, null, null, 2.0, 1.89, 2.19, 3.04, 1.42, 2.08, 2.4, 2.22]}, "Es Jeruk": {"category": "Minuman", "demand_tier": "Medium Demand", "sbc_class": "Smooth", "model": "SARIMAX", "is_inactive": false, "mean_raw": 15.4, "ceil": 16, "p80": 19, "p90": 20, "actual_7d": [1.0, 3.0, 2.0, 2.0, 2.0, 5.0, 0.0, null, null, null, null, null, null, null], "forecast_7d": [null, null, null, null, null, null, 0.0, 1.98, 2.85, 3.0, 1.54, 1.92, 2.16, 1.96]}, "Sweet Corn": {"category": "Ice Cream Aice", "demand_tier": "Medium Demand", "sbc_class": "Lumpy", "model": "Croston SBA", "is_inactive": false, "mean_raw": 15.0, "ceil": 16, "p80": 24, "p90": 37, "actual_7d": [2.0, 7.0, 2.0, 4.0, 2.0, 4.0, 2.0, null, null, null, null, null, null, null], "forecast_7d": [null, null, null, null, null, null, 2.0, 2.15, 2.15, 2.15, 2.15, 2.15, 2.15, 2.15]}, "Teh Hangat": {"category": "Minuman", "demand_tier": "Medium Demand", "sbc_class": "Intermittent", "model": "Croston SBA", "is_inactive": false, "mean_raw": 12.6, "ceil": 13, "p80": 22, "p90": 36, "actual_7d": [2.0, 3.0, 5.0, 2.0, 5.0, 1.0, 0.0, null, null, null, null, null, null, null], "forecast_7d": [null, null, null, null, null, null, 0.0, 1.8, 1.8, 1.8, 1.8, 1.8, 1.8, 1.8]}, "Isi Telor Ayam": {"category": "Bakso", "demand_tier": "Medium Demand", "sbc_class": "Smooth", "model": "SARIMAX", "is_inactive": false, "mean_raw": 11.5, "ceil": 12, "p80": 14, "p90": 16, "actual_7d": [0.0, 1.0, 2.0, 2.0, 0.0, 1.0, 1.0, null, null, null, null, null, null, null], "forecast_7d": [null, null, null, null, null, null, 1.0, 1.6, 1.22, 2.34, 1.75, 1.69, 1.41, 1.53]}, "Miki Miki Stik": {"category": "Ice Cream Aice", "demand_tier": "Medium Demand", "sbc_class": "Lumpy", "model": "Croston SBA", "is_inactive": false, "mean_raw": 10.9, "ceil": 11, "p80": 21, "p90": 36, "actual_7d": [0.0, 2.0, 0.0, 0.0, 3.0, 7.0, 1.0, null, null, null, null, null, null, null], "forecast_7d": [null, null, null, null, null, null, 1.0, 1.56, 1.56, 1.56, 1.56, 1.56, 1.56, 1.56]}, "Jeruk Hangat": {"category": "Minuman", "demand_tier": "Medium Demand", "sbc_class": "Intermittent", "model": "Croston SBA", "is_inactive": false, "mean_raw": 8.1, "ceil": 9, "p80": 15, "p90": 25, "actual_7d": [1.0, 3.0, 2.0, 0.0, 0.0, 3.0, 0.0, null, null, null, null, null, null, null], "forecast_7d": [null, null, null, null, null, null, 0.0, 1.16, 1.16, 1.16, 1.16, 1.16, 1.16, 1.16]}, "Tetelan": {"category": "Tambahan", "demand_tier": "Low Demand", "sbc_class": "Intermittent", "model": "Croston SBA", "is_inactive": false, "mean_raw": 8.8, "ceil": 9, "p80": 13, "p90": 20, "actual_7d": [0.0, 0.0, 0.0, 0.0, 2.0, 0.0, 0.0, null, null, null, null, null, null, null], "forecast_7d": [null, null, null, null, null, null, 0.0, 1.26, 1.26, 1.26, 1.26, 1.26, 1.26, 1.26]}, "Strawbery Crispy": {"category": "Ice Cream Aice", "demand_tier": "Low Demand", "sbc_class": "Lumpy", "model": "Croston SBA", "is_inactive": false, "mean_raw": 8.1, "ceil": 9, "p80": 13, "p90": 19, "actual_7d": [3.0, 1.0, 0.0, 4.0, 1.0, 0.0, 0.0, null, null, null, null, null, null, null], "forecast_7d": [null, null, null, null, null, null, 0.0, 1.16, 1.16, 1.16, 1.16, 1.16, 1.16, 1.16]}, "Coffee Crispy": {"category": "Ice Cream Aice", "demand_tier": "Low Demand", "sbc_class": "Lumpy", "model": "Croston SBA", "is_inactive": false, "mean_raw": 7.9, "ceil": 8, "p80": 13, "p90": 20, "actual_7d": [1.0, 6.0, 2.0, 3.0, 4.0, 3.0, 3.0, null, null, null, null, null, null, null], "forecast_7d": [null, null, null, null, null, null, 3.0, 1.12, 1.12, 1.12, 1.12, 1.12, 1.12, 1.12]}, "Es Teler Large": {"category": "Minuman", "demand_tier": "Low Demand", "sbc_class": "Intermittent", "model": "Croston SBA", "is_inactive": false, "mean_raw": 6.5, "ceil": 7, "p80": 10, "p90": 14, "actual_7d": [3.0, 2.0, 2.0, 3.0, 9.0, 0.0, 2.0, null, null, null, null, null, null, null], "forecast_7d": [null, null, null, null, null, null, 2.0, 0.94, 0.94, 0.94, 0.94, 0.94, 0.94, 0.94]}, "Miki Double Choco": {"category": "Ice Cream Aice", "demand_tier": "Low Demand", "sbc_class": "Lumpy", "model": "Croston SBA", "is_inactive": false, "mean_raw": 5.2, "ceil": 6, "p80": 11, "p90": 19, "actual_7d": [3.0, 1.0, 2.0, 4.0, 1.0, 2.0, 3.0, null, null, null, null, null, null, null], "forecast_7d": [null, null, null, null, null, null, 3.0, 0.74, 0.74, 0.74, 0.74, 0.74, 0.74, 0.74]}, "Sundae Coklat": {"category": "Ice Cream Aice", "demand_tier": "Low Demand", "sbc_class": "Intermittent", "model": "Croston SBA", "is_inactive": false, "mean_raw": 5.5, "ceil": 6, "p80": 9, "p90": 14, "actual_7d": [4.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, null, null, null, null, null, null, null], "forecast_7d": [null, null, null, null, null, null, 0.0, 0.78, 0.78, 0.78, 0.78, 0.78, 0.78, 0.78]}, "Bakso Kotak": {"category": "Bakso", "demand_tier": "Low Demand", "sbc_class": "Intermittent", "model": "Croston SBA", "is_inactive": false, "mean_raw": 4.2, "ceil": 5, "p80": 8, "p90": 12, "actual_7d": [1.0, 4.0, 1.0, 1.0, 0.0, 4.0, 3.0, null, null, null, null, null, null, null], "forecast_7d": [null, null, null, null, null, null, 3.0, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6]}, "Nanas Stik": {"category": "Ice Cream Aice", "demand_tier": "Low Demand", "sbc_class": "Lumpy", "model": "Croston SBA", "is_inactive": false, "mean_raw": 4.2, "ceil": 5, "p80": 7, "p90": 11, "actual_7d": [0.0, 0.0, 2.0, 0.0, 0.0, 0.0, 0.0, null, null, null, null, null, null, null], "forecast_7d": [null, null, null, null, null, null, 0.0, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6]}, "Es Teh Tawar": {"category": "Minuman", "demand_tier": "Low Demand", "sbc_class": "Intermittent", "model": "Croston SBA", "is_inactive": false, "mean_raw": 2.4, "ceil": 3, "p80": 5, "p90": 8, "actual_7d": [0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 0.0, null, null, null, null, null, null, null], "forecast_7d": [null, null, null, null, null, null, 0.0, 0.34, 0.34, 0.34, 0.34, 0.34, 0.34, 0.34]}, "Teh Botol": {"category": "Minuman", "demand_tier": "Low Demand", "sbc_class": "Intermittent", "model": "Croston SBA", "is_inactive": false, "mean_raw": 1.9, "ceil": 2, "p80": 5, "p90": 8, "actual_7d": [0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, null, null, null, null, null, null, null], "forecast_7d": [null, null, null, null, null, null, 0.0, 0.28, 0.28, 0.28, 0.28, 0.28, 0.28, 0.28]}, "Mie Spicy Barbeque": {"category": "Mie", "demand_tier": "Low Demand", "sbc_class": "Intermittent", "model": "Croston SBA", "is_inactive": false, "mean_raw": 1.3, "ceil": 2, "p80": 4, "p90": 6, "actual_7d": [0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, null, null, null, null, null, null, null], "forecast_7d": [null, null, null, null, null, null, 0.0, 0.19, 0.19, 0.19, 0.19, 0.19, 0.19, 0.19]}, "Chocolate Crispy": {"category": "Ice Cream Aice", "demand_tier": "Low Demand", "sbc_class": "Intermittent", "model": "Croston SBA", "is_inactive": false, "mean_raw": 1.3, "ceil": 2, "p80": 3, "p90": 6, "actual_7d": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, null, null, null, null, null, null, null], "forecast_7d": [null, null, null, null, null, null, 0.0, 0.19, 0.19, 0.19, 0.19, 0.19, 0.19, 0.19]}, "Mie Blackpepper": {"category": "Mie", "demand_tier": "Low Demand", "sbc_class": "Intermittent", "model": "Croston SBA", "is_inactive": false, "mean_raw": 1.1, "ceil": 2, "p80": 3, "p90": 5, "actual_7d": [1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, null, null, null, null, null, null, null], "forecast_7d": [null, null, null, null, null, null, 1.0, 0.16, 0.16, 0.16, 0.16, 0.16, 0.16, 0.16]}, "Halus Special": {"category": "Bakso", "demand_tier": "Medium Demand", "sbc_class": "Lumpy", "model": "Croston SBA", "is_inactive": false, "mean_raw": 0.7, "ceil": 1, "p80": 14, "p90": 35, "actual_7d": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, null, null, null, null, null, null, null], "forecast_7d": [null, null, null, null, null, null, 0.0, 0.09, 0.09, 0.09, 0.09, 0.09, 0.09, 0.09]}, "Choco Malt": {"category": "Ice Cream Aice", "demand_tier": "Medium Demand", "sbc_class": "Lumpy", "model": "Croston SBA", "is_inactive": false, "mean_raw": 0.1, "ceil": 1, "p80": 6, "p90": 15, "actual_7d": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, null, null, null, null, null, null, null], "forecast_7d": [null, null, null, null, null, null, 0.0, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02]}, "Bakso Jagung": {"category": "Bakso", "demand_tier": "Low Demand", "sbc_class": "Intermittent", "model": "Croston SBA", "is_inactive": false, "mean_raw": 0.0, "ceil": 1, "p80": 4, "p90": 8, "actual_7d": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, null, null, null, null, null, null, null], "forecast_7d": [null, null, null, null, null, null, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]}, "Teh Hangat Tawar": {"category": "Minuman", "demand_tier": "Low Demand", "sbc_class": "Intermittent", "model": "Croston SBA", "is_inactive": false, "mean_raw": 0.3, "ceil": 1, "p80": 3, "p90": 7, "actual_7d": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, null, null, null, null, null, null, null], "forecast_7d": [null, null, null, null, null, null, 0.0, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05]}, "Semangka Stik": {"category": "Ice Cream Aice", "demand_tier": "Low Demand", "sbc_class": "Lumpy", "model": "Croston SBA", "is_inactive": false, "mean_raw": 0.8, "ceil": 1, "p80": 3, "p90": 7, "actual_7d": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, null, null, null, null, null, null, null], "forecast_7d": [null, null, null, null, null, null, 0.0, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12]}, "Mie Barbeque": {"category": "Mie", "demand_tier": "Low Demand", "sbc_class": "Intermittent", "model": "Croston SBA", "is_inactive": false, "mean_raw": 0.5, "ceil": 1, "p80": 2, "p90": 5, "actual_7d": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, null, null, null, null, null, null, null], "forecast_7d": [null, null, null, null, null, null, 0.0, 0.07, 0.07, 0.07, 0.07, 0.07, 0.07, 0.07]}, "Mochi Coklat": {"category": "Ice Cream Aice", "demand_tier": "Low Demand", "sbc_class": "Intermittent", "model": "Croston SBA", "is_inactive": false, "mean_raw": 0.9, "ceil": 1, "p80": 2, "p90": 4, "actual_7d": [0.0, 0.0, 0.0, 0.0, 0.0, 2.0, 0.0, null, null, null, null, null, null, null], "forecast_7d": [null, null, null, null, null, null, 0.0, 0.13, 0.13, 0.13, 0.13, 0.13, 0.13, 0.13]}, "Taro Crispy": {"category": "Ice Cream Aice", "demand_tier": "Sparse Demand", "sbc_class": "Intermittent", "model": "Croston SBA", "is_inactive": false, "mean_raw": 0.0, "ceil": 1, "p80": 1, "p90": 2, "actual_7d": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, null, null, null, null, null, null, null], "forecast_7d": [null, null, null, null, null, null, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]}, "Air Putih": {"category": "Minuman", "demand_tier": "Sparse Demand", "sbc_class": "Intermittent", "model": "Croston SBA", "is_inactive": false, "mean_raw": 0.8, "ceil": 1, "p80": 2, "p90": 3, "actual_7d": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, null, null, null, null, null, null, null], "forecast_7d": [null, null, null, null, null, null, 0.0, 0.11, 0.11, 0.11, 0.11, 0.11, 0.11, 0.11]}, "Mochi Vanila": {"category": "Ice Cream Aice", "demand_tier": "Sparse Demand", "sbc_class": "Intermittent", "model": "Croston SBA", "is_inactive": false, "mean_raw": 0.3, "ceil": 1, "p80": 2, "p90": 3, "actual_7d": [0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, null, null, null, null, null, null, null], "forecast_7d": [null, null, null, null, null, null, 0.0, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05]}, "Bingo Cone": {"category": "Ice Cream Aice", "demand_tier": "Sparse Demand", "sbc_class": "Lumpy", "model": "Croston SBA", "is_inactive": false, "mean_raw": 0.0, "ceil": 1, "p80": 1, "p90": 2, "actual_7d": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, null, null, null, null, null, null, null], "forecast_7d": [null, null, null, null, null, null, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]}, "Choco Melt": {"category": "Ice Cream Aice", "demand_tier": "Sparse Demand", "sbc_class": "Intermittent", "model": "Croston SBA", "is_inactive": false, "mean_raw": 0.4, "ceil": 1, "p80": 2, "p90": 3, "actual_7d": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, null, null, null, null, null, null, null], "forecast_7d": [null, null, null, null, null, null, 0.0, 0.06, 0.06, 0.06, 0.06, 0.06, 0.06, 0.06]}, "Markisa Stik": {"category": "Ice Cream Aice", "demand_tier": "Sparse Demand", "sbc_class": "Intermittent", "model": "Croston SBA", "is_inactive": false, "mean_raw": 0.0, "ceil": 1, "p80": 1, "p90": 2, "actual_7d": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, null, null, null, null, null, null, null], "forecast_7d": [null, null, null, null, null, null, 1.0, 0.01, 0.01, 0.01, 0.01, 0.01, 0.01, 0.01]}, "Bakso Pedas": {"category": "Bakso", "demand_tier": "Medium Demand", "sbc_class": "Intermittent", "model": "Croston SBA", "is_inactive": false, "mean_raw": 0.0, "ceil": 0, "p80": 36, "p90": 92, "actual_7d": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, null, null, null, null, null, null, null], "forecast_7d": [null, null, null, null, null, null, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]}, "Urat Merekah": {"category": "Bakso", "demand_tier": "Sparse Demand", "sbc_class": "Lumpy", "model": "Croston SBA", "is_inactive": false, "mean_raw": 0.0, "ceil": 0, "p80": 5, "p90": 12, "actual_7d": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, null, null, null, null, null, null, null], "forecast_7d": [null, null, null, null, null, null, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]}, "Bakso Bulan Gemoy": {"category": "Bakso", "demand_tier": "Sparse Demand", "sbc_class": "Lumpy", "model": "Croston SBA", "is_inactive": false, "mean_raw": 0.0, "ceil": 0, "p80": 3, "p90": 7, "actual_7d": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, null, null, null, null, null, null, null], "forecast_7d": [null, null, null, null, null, null, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]}, "Fruizzy Grape": {"category": "Ice Cream Aice", "demand_tier": "Low Demand", "sbc_class": "Intermittent", "model": "Croston SBA", "is_inactive": false, "mean_raw": 0.0, "ceil": 0, "p80": 2, "p90": 3, "actual_7d": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, null, null, null, null, null, null, null], "forecast_7d": [null, null, null, null, null, null, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]}, "Sundae Strawberry": {"category": "Ice Cream Aice", "demand_tier": "Low Demand", "sbc_class": "Intermittent", "model": "Croston SBA", "is_inactive": false, "mean_raw": 0.0, "ceil": 0, "p80": 1, "p90": 3, "actual_7d": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, null, null, null, null, null, null, null], "forecast_7d": [null, null, null, null, null, null, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]}, "Jeruk Stik": {"category": "Ice Cream Aice", "demand_tier": "Sparse Demand", "sbc_class": "Intermittent", "model": "Croston SBA", "is_inactive": false, "mean_raw": 0.0, "ceil": 0, "p80": 1, "p90": 2, "actual_7d": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, null, null, null, null, null, null, null], "forecast_7d": [null, null, null, null, null, null, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]}, "Kuah Pedas": {"category": "Tambahan", "demand_tier": "Low Demand", "sbc_class": "Intermittent", "model": "Inactive (>=180d Zero)", "is_inactive": true, "mean_raw": 0.0, "ceil": 0, "p80": 0, "p90": 0, "actual_7d": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, null, null, null, null, null, null, null], "forecast_7d": [null, null, null, null, null, null, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]}, "Merapi Beranak": {"category": "Bakso", "demand_tier": "Sparse Demand", "sbc_class": "Intermittent", "model": "Inactive (>=180d Zero)", "is_inactive": true, "mean_raw": 0.0, "ceil": 0, "p80": 0, "p90": 0, "actual_7d": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, null, null, null, null, null, null, null], "forecast_7d": [null, null, null, null, null, null, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]}, "Crispy Balls": {"category": "Ice Cream Aice", "demand_tier": "Sparse Demand", "sbc_class": "Intermittent", "model": "Inactive (>=180d Zero)", "is_inactive": true, "mean_raw": 0.0, "ceil": 0, "p80": 0, "p90": 0, "actual_7d": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, null, null, null, null, null, null, null], "forecast_7d": [null, null, null, null, null, null, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]}, "Bakso Beranak": {"category": "Bakso", "demand_tier": "Sparse Demand", "sbc_class": "Intermittent", "model": "Inactive (>=180d Zero)", "is_inactive": true, "mean_raw": 0.0, "ceil": 0, "p80": 0, "p90": 0, "actual_7d": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, null, null, null, null, null, null, null], "forecast_7d": [null, null, null, null, null, null, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]}, "Ceker": {"category": "Tambahan", "demand_tier": "Sparse Demand", "sbc_class": "Intermittent", "model": "Inactive (>=180d Zero)", "is_inactive": true, "mean_raw": 0.0, "ceil": 0, "p80": 0, "p90": 0, "actual_7d": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, null, null, null, null, null, null, null], "forecast_7d": [null, null, null, null, null, null, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]}, "Mie Teriyaki": {"category": "Mie", "demand_tier": "Sparse Demand", "sbc_class": "Intermittent", "model": "Inactive (>=180d Zero)", "is_inactive": true, "mean_raw": 0.0, "ceil": 0, "p80": 0, "p90": 0, "actual_7d": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, null, null, null, null, null, null, null], "forecast_7d": [null, null, null, null, null, null, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]}}};
+        // Update Predictive Demand Table from V4 Modeling Outputs
         function updateDynamicPredictive(products, totalNet) {
             const tbody = document.getElementById('predictiveTableBody');
             tbody.innerHTML = '';
 
-            // Estimasi proyeksi 7 hari = (Total Qty Terjual / Estimasi Hari) * 7 * Seasonality Weekend Factor
-            let totalForecast7 = 0;
-
-            const targetSample = products.slice(0, 8);
-            targetSample.forEach(p => {
-                const dailyAvg = p.qty / 267;
-                const weekendBoost = 1.15; // +15% weekly multiplier
-                const forecast7 = Math.max(1, Math.round(dailyAvg * 7 * weekendBoost));
-                const stockRec = Math.ceil(forecast7 * 1.05); // +5% safety buffer
-                totalForecast7 += forecast7;
-
-                const model = forecast7 > 50 ? 'SARIMAX' : (forecast7 > 10 ? 'SARIMAX' : 'SARIMA Univariat');
-                const action = forecast7 > 100 ? 'Rebus Pagi Hari' : (forecast7 > 20 ? 'Pesan Supplier' : 'Stok Kering');
-
+            const showItems = V4_MODEL_DATA.ordered_items.filter(n => !V4_MODEL_DATA.items[n].is_inactive).slice(0, 15);
+            showItems.forEach(name => {
+                const it = V4_MODEL_DATA.items[name];
+                const action = it.model === 'SARIMAX' ? (it.ceil > 100 ? 'Produksi Rutin (SARIMAX)' : 'Siapkan Harian (SARIMAX)') : 'Made-to-Order (Croston SBA)';
                 const tr = document.createElement('tr');
                 tr.innerHTML = `
-                    <td><strong>${p.name}</strong></td>
-                    <td>${p.category}</td>
-                    <td><span class="champion-tag">${forecast7 > 50 ? 'High Demand' : 'Medium Demand'}</span></td>
-                    <td><span class="champion-tag">${model}</span></td>
-                    <td><strong>${forecast7.toLocaleString('id-ID')} Porsi</strong></td>
-                    <td><strong>${stockRec.toLocaleString('id-ID')} Unit</strong> (+5% Buffer)</td>
+                    <td><strong>${name}</strong></td>
+                    <td>${it.category}</td>
+                    <td><span class="champion-tag">${it.demand_tier}</span></td>
+                    <td><span class="champion-tag">${it.model}</span></td>
+                    <td><strong>${it.ceil.toLocaleString('id-ID')} Porsi</strong> <span style="color:#64748b;font-size:11px;">(${it.mean_raw})</span></td>
+                    <td><strong>${it.p90.toLocaleString('id-ID')} Unit</strong> <span style="color:#64748b;font-size:11px;">(P80: ${it.p80})</span></td>
                     <td><span class="status-badge green">${action}</span></td>
                 `;
                 tbody.appendChild(tr);
             });
 
-            document.getElementById('kpiPredDemandTotal').innerText = `${Math.round(totalForecast7 * 2.2).toLocaleString('id-ID')} Porsi`;
-            document.getElementById('kpiPredStockTotal').innerText = `${Math.round(totalForecast7 * 2.2 * 1.05).toLocaleString('id-ID')} Unit`;
+            document.getElementById('kpiPredDemandTotal').innerText = `${V4_MODEL_DATA.total_ceil.toLocaleString('id-ID')} Porsi`;
+            document.getElementById('kpiPredStockTotal').innerText = `${V4_MODEL_DATA.total_p90.toLocaleString('id-ID')} Unit`;
 
-            // Update Dynamic Projected Daily Revenue (7-Day Ahead)
             const dailyRevenueAvg = (totalNet && totalNet > 0) ? (totalNet / 267) : 2038000;
             const dayMultipliers = [1.15, 1.30, 1.45, 0.95, 0.92, 1.05, 1.00];
             const projectedRevs = dayMultipliers.map(m => Math.round(dailyRevenueAvg * m));
@@ -2889,17 +2931,8 @@
                 charts.predRevenue.update();
             }
 
-            // Update Dynamic Top Product Curve
-            if (products.length > 0 && charts.predItem) {
-                const topItem = products[0];
-                const topDailyAvg = topItem.qty / 267;
-                const hist = [0.95, 0.90, 1.35, 1.45, 0.85, 0.80, 1.10].map(m => Math.max(1, Math.round(topDailyAvg * m)));
-                const fore = [1.05, 1.25, 1.40, 0.95, 0.90, 1.02, 0.98].map(m => Math.max(1, Math.round(topDailyAvg * m)));
-                charts.predItem.data.datasets[0].data = [...hist, null, null, null, null, null, null, null];
-                charts.predItem.data.datasets[1].data = [null, null, null, null, null, null, hist[6], ...fore];
-                charts.predItem.update();
-                const titleEl = document.getElementById('predChartTitle');
-                if (titleEl) titleEl.innerText = `Proyeksi Permintaan 7 Hari ke Depan: ${topItem.name}`;
+            if (charts.predItem) {
+                changePredictedItem('Bakso Kecil');
             }
         }
 
@@ -3327,58 +3360,19 @@
             setTimeout(() => { toast.classList.remove('show'); }, 2500);
         }
 
-        // Change Item in Predictive Chart
+        // Change Item in Predictive Chart using V4 Outputs
         function changePredictedItem(itemName) {
             const chart = charts.predItem;
             if (!chart) return;
 
-            const itemConfigs = {
-                'Bakso Kecil': {
-                    title: 'Proyeksi Permintaan 7 Hari ke Depan: Bakso Kecil',
-                    model: 'SARIMA (0,1,1)(0,1,1)[7]',
-                    actual: [48, 45, 68, 72, 42, 38, 52, null, null, null, null, null, null, null],
-                    forecast: [null, null, null, null, null, null, 52, 46, 59, 66, 47, 40, 48, 41]
-                },
-                'Mie Kuning/Putih': {
-                    title: 'Proyeksi Permintaan 7 Hari ke Depan: Mie Kuning/Putih',
-                    model: 'SARIMA (0,1,1)(0,1,1)[7]',
-                    actual: [32, 28, 40, 45, 29, 27, 34, null, null, null, null, null, null, null],
-                    forecast: [null, null, null, null, null, null, 34, 27, 28, 38, 25, 26, 27, 24]
-                },
-                'Es Teh/Lemontea Refill': {
-                    title: 'Proyeksi Permintaan 7 Hari ke Depan: Es Teh Refill',
-                    model: 'SARIMA (0,1,1)(0,1,1)[7]',
-                    actual: [28, 25, 38, 42, 26, 24, 30, null, null, null, null, null, null, null],
-                    forecast: [null, null, null, null, null, null, 30, 24, 29, 34, 24, 24, 26, 24]
-                },
-                'Bakso Telur Asin': {
-                    title: 'Proyeksi Permintaan 7 Hari ke Depan: Bakso Telur Asin',
-                    model: 'SARIMA (0,1,1)(0,1,1)[7]',
-                    actual: [2, 3, 4, 5, 2, 2, 3, null, null, null, null, null, null, null],
-                    forecast: [null, null, null, null, null, null, 3, 2, 3, 4, 2, 2, 2, 2]
-                },
-                'Mie Spicy Barbeque': {
-                    title: 'Proyeksi Permintaan 7 Hari ke Depan: Mie Spicy Barbeque',
-                    model: 'SARIMA Univariat (0,1,1)',
-                    actual: [0, 1, 0, 1, 0, 0, 1, null, null, null, null, null, null, null],
-                    forecast: [null, null, null, null, null, null, 1, 0.3, 0.4, 0.5, 0.2, 0.2, 0.2, 0.2]
-                },
-                'Bakso Beranak': {
-                    title: 'Proyeksi Permintaan 7 Hari ke Depan: Bakso Beranak (Sparse)',
-                    model: 'Croston SBA (Demand Rate: 0.34 porsi/hari)',
-                    actual: [0, 0, 0, 0, 1, 0, 0, null, null, null, null, null, null, null],
-                    forecast: [null, null, null, null, null, null, 0, 0.34, 0.34, 0.34, 0.34, 0.34, 0.34, 0.34]
-                }
-            };
-
-            const cfg = itemConfigs[itemName] || itemConfigs['Bakso Kecil'];
-            document.getElementById('predChartTitle').innerText = cfg.title;
-            document.getElementById('predChartSubtitle').innerHTML = `Model Champion: <strong>${cfg.model}</strong>`;
-            chart.data.datasets[0].data = cfg.actual;
-            chart.data.datasets[1].data = cfg.forecast;
-            chart.data.datasets[1].label = `Model Champion (${cfg.model})`;
+            const cfg = V4_MODEL_DATA.items[itemName] || V4_MODEL_DATA.items['Bakso Kecil'];
+            document.getElementById('predChartTitle').innerText = `Proyeksi Permintaan 7 Hari ke Depan: ${itemName}`;
+            const modelDesc = cfg.model === 'SARIMAX' ? 'SARIMAX(1,0,1)(0,0,0)[7] + Eksogen Hari & Libur' : cfg.model;
+            document.getElementById('predChartSubtitle').innerHTML = `Model V4: <strong>${modelDesc}</strong> | Mingguan: <strong>${cfg.ceil} Porsi</strong> (P90: ${cfg.p90})`;
+            chart.data.datasets[0].data = cfg.actual_7d;
+            chart.data.datasets[1].data = cfg.forecast_7d;
+            chart.data.datasets[1].label = `Proyeksi V4 (${cfg.model})`;
             chart.update();
-            showToast(`Grafik diperbarui untuk menu: ${itemName}`);
         }
 
         // On Load Init

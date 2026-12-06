@@ -14,10 +14,10 @@ from bom_engine import BOMEngine
 
 
 def generate_shopping_from_forecast(
-    forecast_csv: str = "outputs/forecast_7_days.csv",
+    forecast_csv: str = "outputs/forecast_7_days_v4.csv",
     seed_dir: str = "data/seed",
     target_date: Optional[str] = None,
-    quantity_col: str = "forecast_rounded",
+    quantity_col: str = "forecast_mean",
     sisa_stok: Optional[Dict[str, Optional[float]]] = None,
     demand_factor: float = 1.0,
     output_json: Optional[str] = "outputs/daily_shopping_recommendation.json",
@@ -79,13 +79,13 @@ def generate_shopping_from_forecast(
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Hitung daftar belanja harian dari forecast_7_days.csv")
+    parser = argparse.ArgumentParser(description="Hitung daftar belanja harian dari forecast_7_days_v4.csv")
     parser.add_argument("--date", type=str, default=None, help="Tanggal target (YYYY-MM-DD), default tanggal pertama")
     parser.add_argument(
         "--col",
         type=str,
-        default="forecast_rounded",
-        choices=["forecast", "forecast_rounded", "forecast_safe_stock"],
+        default="forecast_mean",
+        choices=["forecast_mean", "p80_daily_share", "p90_daily_share", "forecast", "forecast_rounded", "forecast_safe_stock"],
         help="Kolom prediksi yang digunakan",
     )
     parser.add_argument("--demand-factor", type=float, default=1.0, help="Pengali tren (0.85 - 1.15)")

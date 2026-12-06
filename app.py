@@ -699,12 +699,14 @@ def load_and_preprocess_data(file_source, filename: str = ""):
 
 @st.cache_data
 def load_forecast_artifacts():
-    fc_path = Path("outputs/forecast_7_days.csv")
-    eval_path = Path("outputs/evaluation_results.csv")
-    params_path = Path("outputs/best_model_parameters.csv")
+    fc_path = Path("outputs/forecast_7_days_v4.csv")
+    wk_path = Path("outputs/forecast_weekly_v4.csv")
+    eval_path = Path("outputs/evaluation_results_v4.csv")
+    params_path = Path("outputs/best_model_parameters_v4.csv")
     dem_path = Path("data/daily_item_demand.csv")
 
     fc_df = pd.read_csv(fc_path) if fc_path.exists() else pd.DataFrame()
+    wk_df = pd.read_csv(wk_path) if wk_path.exists() else pd.DataFrame()
     eval_df = pd.read_csv(eval_path) if eval_path.exists() else pd.DataFrame()
     params_df = pd.read_csv(params_path) if params_path.exists() else pd.DataFrame()
     if dem_path.exists():
@@ -713,7 +715,20 @@ def load_forecast_artifacts():
     else:
         dem_df = pd.DataFrame()
         seg_df = pd.DataFrame()
-    return fc_df, eval_df, params_df, dem_df, seg_df
+
+    if not fc_df.empty and not seg_df.empty and 'category' not in fc_df.columns:
+        fc_df = fc_df.merge(
+            seg_df[['item_name', 'category', 'demand_tier', 'sbc_class']],
+            on='item_name',
+            how='left',
+        )
+    if not wk_df.empty and not seg_df.empty and 'category' not in wk_df.columns:
+        wk_df = wk_df.merge(
+            seg_df[['item_name', 'category', 'demand_tier', 'sbc_class', 'adi', 'cv2']],
+            on='item_name',
+            how='left',
+        )
+    return fc_df, wk_df, eval_df, params_df, dem_df, seg_df
 
 
 @st.cache_resource
@@ -1229,20 +1244,35 @@ elif active_mod_clean == "02. Sales Analytics":
 # MODUL 03: PREDICTIVE ANALYTICS (DATA-DRIVEN + BOM ENGINE)
 # ==============================================================================
 elif active_mod_clean == "03. Predictive Analytics":
-    fc_df, eval_df, params_df, dem_df, seg_df = load_forecast_artifacts()
+    fc_df, wk_df, eval_df, params_df, dem_df, seg_df = load_forecast_artifacts()
     bom_engine = load_bom_engine()
 
     if fc_df.empty:
-        st.warning("File outputs/forecast_7_days.csv belum tersedia. Jalankan Notebook 05 untuk menghasilkan proyeksi.")
+        st.warning("File outputs/forecast_7_days_v4.csv belum tersedia. Jalankan Notebook 05 untuk menghasilkan proyeksi V4.")
     else:
-        total_fc_rounded = int(fc_df['forecast_rounded'].sum())
-        total_fc_safe = int(fc_df['forecast_safe_stock'].sum())
-        buffer_diff = total_fc_safe - total_fc_rounded
+        if not wk_df.empty:
+            active_wk = wk_df[~wk_df['is_inactive'].astype(bool)]
+            total_fc_ceil = int(active_wk['weekly_forecast_ceil'].sum())
+            total_fc_p80 = int(active_wk['weekly_p80_ceil'].sum())
+            total_fc_p90 = int(active_wk['weekly_p90_ceil'].sum())
+            total_fc_raw = float(active_wk['weekly_forecast_mean_raw'].sum())
+            n_active_items = int(len(active_wk))
+            n_inactive_items = int(len(wk_df) - n_active_items)
+            model_counts = active_wk.groupby('model_used')['item_name'].nunique().to_dict()
+        else:
+            total_fc_raw = float(fc_df['forecast_mean'].sum())
+            total_fc_ceil = int(np.ceil(total_fc_raw))
+            total_fc_p80 = int(fc_df.groupby('item_name')['weekly_p80_ceil'].first().sum()) if 'weekly_p80_ceil' in fc_df.columns else total_fc_ceil
+            total_fc_p90 = int(fc_df.groupby('item_name')['weekly_p90_ceil'].first().sum()) if 'weekly_p90_ceil' in fc_df.columns else total_fc_ceil
+            n_active_items = int(fc_df['item_name'].nunique())
+            n_inactive_items = 0
+            model_counts = fc_df.groupby('model_used')['item_name'].nunique().to_dict()
+
+        buffer_diff_p90 = total_fc_p90 - total_fc_ceil
         min_fc_date = fc_df['date'].min()
         max_fc_date = fc_df['date'].max()
         n_fc_items = fc_df['item_name'].nunique()
-        model_counts = fc_df.groupby('model_used')['item_name'].nunique().to_dict() if 'model_used' in fc_df.columns else {}
-        model_badge_str = " | ".join(f"{k}: {v}" for k, v in model_counts.items()) if model_counts else "Out-of-Sample"
+        model_badge_str = " | ".join(f"{k}: {v}" for k, v in model_counts.items()) if model_counts else "V4 Pipeline"
 
         if not seg_df.empty:
             n_smooth_err = int(seg_df['sbc_class'].isin(['Smooth', 'Erratic']).sum())
@@ -1252,7 +1282,7 @@ elif active_mod_clean == "03. Predictive Analytics":
 
         render_html(f"""
         <div class="info-banner-green">
-            💡 <b>Ringkasan Model Out-of-Sample &amp; ADI–CV²:</b> Seleksi model terbaik per produk menggunakan validasi <b>Rolling-Origin (4 Folds)</b>: {model_badge_str}. Dari sisi pola permintaan (<b>ADI–CV²</b>), terdapat <b>{n_smooth_err} produk Smooth/Erratic</b> dan <b>{n_int_lump} produk Intermittent/Lumpy</b>.
+            💡 <b>Ringkasan Model V4 (Holdout 8-Fold &amp; ADI–CV²):</b> <b>2 aturan produksi</b> aktif ({model_badge_str}; + {n_inactive_items} menu tidak aktif ≥180 hari nol = 0). Dari pola <b>ADI–CV²</b>, terdapat <b>{n_smooth_err} menu Smooth/Erratic</b> (SARIMAX(1,0,1)(0,0,0)[7] + eksogen hari &amp; libur) dan <b>{n_int_lump} menu Intermittent/Lumpy</b> ({n_int_lump - n_inactive_items} aktif Croston SBA).
         </div>
         """)
 
@@ -1260,24 +1290,24 @@ elif active_mod_clean == "03. Predictive Analytics":
         with pred_col1:
             st.markdown(render_kpi_card(
                 "📈", "Total Proyeksi Permintaan (7 Hari)",
-                f"{fmt_id_num(total_fc_rounded)} Porsi",
-                f"Periode {min_fc_date} s/d {max_fc_date} ({n_fc_items} menu)",
-                pill_text="Terbaik Out-of-Sample",
+                f"{fmt_id_num(total_fc_ceil)} Porsi",
+                f"Periode {min_fc_date} s/d {max_fc_date} ({n_active_items} menu aktif, mean {fmt_id_num(total_fc_raw, 1)})",
+                pill_text="SARIMAX V4 + Croston SBA",
                 hero=True, visual_type="sparkline"
             ), unsafe_allow_html=True)
         with pred_col2:
             st.markdown(render_kpi_card(
-                "🛡️", "Rekomendasi Safety Stock (7 Hari)",
-                f"{fmt_id_num(total_fc_safe)} Unit",
-                f"+{fmt_id_num(buffer_diff)} unit buffer pembulatan ke atas (ceil)",
-                pill_text="Ceiling Buffer Aktif",
+                "🛡️", "Stok Pengaman Mingguan (Pooled P90)",
+                f"{fmt_id_num(total_fc_p90)} Unit",
+                f"+{fmt_id_num(buffer_diff_p90)} unit vs mean | Pooled P80 = {fmt_id_num(total_fc_p80)} unit",
+                pill_text="Kuantil Error 7-Hari Pooled",
                 visual_type="sparkline"
             ), unsafe_allow_html=True)
         with pred_col3:
             st.markdown(render_kpi_card(
                 "🧭", "Segmentasi Pola ADI–CV²",
                 f"{n_smooth_err} / {n_int_lump}",
-                "Smooth & Erratic vs Intermittent & Lumpy",
+                f"Rutin (SARIMAX) vs Jarang Laku ({n_int_lump - n_inactive_items} aktif, {n_inactive_items} inactive)",
                 pill_text="Syntetos–Boylan–Croston",
                 visual_type="none"
             ), unsafe_allow_html=True)
@@ -1286,26 +1316,24 @@ elif active_mod_clean == "03. Predictive Analytics":
 
         tab_fc, tab_eval, tab_bom = st.tabs([
             "📅 Proyeksi 7 Hari & Tabel Menu",
-            "⚖️ Evaluasi Model (SARIMAX vs LSTM)",
+            "⚖️ Evaluasi Model V4 (Holdout 28 Hari)",
             "🛒 Daftar Belanja Bahan Baku (BOM SSoT v3.0)"
         ])
 
         with tab_fc:
-            item_totals = (
-                fc_df.groupby(['item_name', 'category', 'demand_tier', 'model_used'], as_index=False)
-                .agg(
-                    forecast_7d=('forecast', 'sum'),
-                    forecast_7d_rounded=('forecast_rounded', 'sum'),
-                    safe_stock_7d=('forecast_safe_stock', 'sum'),
+            if not wk_df.empty:
+                item_totals = wk_df.sort_values(['is_inactive', 'weekly_forecast_ceil'], ascending=[True, False]).copy()
+            else:
+                item_totals = (
+                    fc_df.groupby(['item_name', 'category', 'demand_tier', 'model_used'], as_index=False)
+                    .agg(
+                        weekly_forecast_mean_raw=('forecast_mean', 'sum'),
+                        weekly_p80_ceil=('weekly_p80_ceil', 'first'),
+                        weekly_p90_ceil=('weekly_p90_ceil', 'first'),
+                    )
                 )
-                .sort_values('forecast_7d_rounded', ascending=False)
-            )
-            if not seg_df.empty:
-                item_totals = item_totals.merge(
-                    seg_df[['item_name', 'sbc_class', 'adi', 'cv2', 'recommended_model']],
-                    on='item_name',
-                    how='left'
-                )
+                item_totals['weekly_forecast_ceil'] = np.ceil(item_totals['weekly_forecast_mean_raw']).astype(int)
+                item_totals['is_inactive'] = False
 
             c_sel, c_tier = st.columns([2, 1])
             with c_sel:
@@ -1317,7 +1345,7 @@ elif active_mod_clean == "03. Predictive Analytics":
             with c_tier:
                 tier_filter = st.selectbox(
                     "Filter Kuadran Volume Tabel",
-                    options=["Semua", "High Demand", "Medium Demand", "Low Demand", "Sparse Demand"],
+                    options=["Semua (Aktif)", "Semua (Termasuk Inactive)", "High Demand", "Medium Demand", "Low Demand", "Sparse Demand"],
                     index=0,
                 )
 
@@ -1342,74 +1370,91 @@ elif active_mod_clean == "03. Predictive Analytics":
                     )
                     chart_layers.append(hist_line)
 
-                ci_band = alt.Chart(fc_item).mark_area(opacity=0.18, color='#0A6C44').encode(
+                p90_band = alt.Chart(fc_item).mark_area(opacity=0.18, color='#0A6C44').encode(
                     x='date_dt:T',
-                    y=alt.Y('ci_lower:Q', title='Jumlah Porsi'),
-                    y2='ci_upper:Q',
+                    y=alt.Y('forecast_mean:Q', title='Jumlah Porsi'),
+                    y2='p90_daily_share:Q',
                     tooltip=[
                         alt.Tooltip('date:N', title='Tanggal'),
-                        alt.Tooltip('ci_lower:Q', title='CI Lower 95%', format='.2f'),
-                        alt.Tooltip('ci_upper:Q', title='CI Upper 95%', format='.2f'),
+                        alt.Tooltip('forecast_mean:Q', title='Forecast Mean', format='.2f'),
+                        alt.Tooltip('p80_daily_share:Q', title='Alokasi P80', format='.2f'),
+                        alt.Tooltip('p90_daily_share:Q', title='Alokasi P90', format='.2f'),
                     ]
                 )
                 fc_line = alt.Chart(fc_item).mark_line(point=True, strokeWidth=2.5, strokeDash=[5, 4], color='#0A6C44').encode(
                     x=alt.X('date_dt:T', title='Tanggal'),
-                    y='forecast:Q',
+                    y='forecast_mean:Q',
                     tooltip=[
                         alt.Tooltip('date:N', title='Tanggal'),
-                        alt.Tooltip('forecast:Q', title='Forecast', format='.2f'),
-                        alt.Tooltip('forecast_rounded:Q', title='Rounded'),
-                        alt.Tooltip('forecast_safe_stock:Q', title='Safe Stock'),
+                        alt.Tooltip('forecast_mean:Q', title='Forecast Mean', format='.2f'),
+                        alt.Tooltip('p80_daily_share:Q', title='Alokasi P80', format='.2f'),
+                        alt.Tooltip('p90_daily_share:Q', title='Alokasi P90', format='.2f'),
                     ]
                 )
-                chart_layers.extend([ci_band, fc_line])
+                chart_layers.extend([p90_band, fc_line])
                 st.altair_chart(
-                    alt.layer(*chart_layers).properties(height=300, title=f"Histori & Proyeksi 7 Hari: {selected_item}").configure_view(strokeWidth=0),
+                    alt.layer(*chart_layers).properties(height=300, title=f"Histori & Proyeksi V4 7 Hari: {selected_item} ({fc_item['model_used'].iloc[0]})").configure_view(strokeWidth=0),
                     use_container_width=True
                 )
 
             with st.container(border=True):
-                tbl_view = item_totals if tier_filter == "Semua" else item_totals[item_totals['demand_tier'] == tier_filter]
-                display_cols = ['item_name', 'category', 'demand_tier', 'model_used', 'forecast_7d_rounded', 'safe_stock_7d']
-                if 'sbc_class' in tbl_view.columns:
-                    display_cols = ['item_name', 'category', 'demand_tier', 'sbc_class', 'model_used', 'forecast_7d_rounded', 'safe_stock_7d', 'recommended_model']
+                if tier_filter == "Semua (Aktif)":
+                    tbl_view = item_totals[~item_totals['is_inactive'].astype(bool)] if 'is_inactive' in item_totals.columns else item_totals
+                elif tier_filter == "Semua (Termasuk Inactive)":
+                    tbl_view = item_totals
+                else:
+                    tbl_view = item_totals[item_totals['demand_tier'] == tier_filter] if 'demand_tier' in item_totals.columns else item_totals
+                display_cols = [c for c in [
+                    'item_name', 'category', 'demand_tier', 'sbc_class', 'model_used',
+                    'weekly_forecast_mean_raw', 'weekly_forecast_ceil', 'weekly_p80_ceil', 'weekly_p90_ceil',
+                    'hist_last4w_weekly_avg', 'diff_vs_last4w'
+                ] if c in tbl_view.columns]
                 st.dataframe(tbl_view[display_cols], use_container_width=True, hide_index=True)
 
         with tab_eval:
             if eval_df.empty:
-                st.info("File outputs/evaluation_results.csv belum tersedia.")
+                st.info("File outputs/evaluation_results_v4.csv belum tersedia.")
             else:
-                metric_cols = [c for c in ['MAE', 'RMSE', 'WAPE', 'MAPE', 'Bias'] if c in eval_df.columns]
-                group_col = 'sbc_class' if 'sbc_class' in eval_df.columns else 'tier'
+                phase_sel = st.radio(
+                    "Jendela Evaluasi Rolling-Origin (8 Fold x 7 Hari)",
+                    options=["holdout", "selection"],
+                    format_func=lambda x: "Holdout Folds 5-8 (2026-08-28 s/d 2026-09-24)" if x == "holdout" else "Selection Folds 1-4 (2026-07-31 s/d 2026-08-27)",
+                    horizontal=True,
+                )
+                eval_sub = eval_df[eval_df['phase'] == phase_sel].copy() if 'phase' in eval_df.columns else eval_df.copy()
+                metric_cols = [c for c in ['MAE', 'RMSE', 'Bias', 'MASE', 'RMSSE', 'TotalError7D', 'WAPE'] if c in eval_sub.columns]
+                group_col = 'eval_scope' if 'eval_scope' in eval_sub.columns else ('sbc_class' if 'sbc_class' in eval_sub.columns else 'demand_tier')
                 eval_group_summary = (
-                    eval_df.groupby([group_col, 'model'], as_index=False)[metric_cols]
+                    eval_sub.groupby([group_col, 'model'], as_index=False)[metric_cols]
                     .mean()
-                    .round(3)
+                    .round(4)
                 )
                 with st.container(border=True):
                     render_html("""
                     <div class="chart-card-header">
                         <div>
-                            <div class="chart-card-title">📊 Perbandingan WAPE (%) Antar-Model (Eksperimen A &amp; B)</div>
-                            <div class="chart-card-sub">Rata-rata 4 Fold Rolling-Origin Cross-Validation dari outputs/evaluation_results.csv</div>
+                            <div class="chart-card-title">📊 Perbandingan MASE Antar-Model V4 (Eksperimen A &amp; B + Intermittent)</div>
+                            <div class="chart-card-sub">Rata-rata dari outputs/evaluation_results_v4.csv (MASE &lt; 1 berarti mengungguli skala Seasonal Naive in-sample)</div>
                         </div>
                     </div>
                     """)
-                    wape_chart = alt.Chart(eval_group_summary).mark_bar(cornerRadiusTopLeft=4, cornerRadiusTopRight=4).encode(
+                    mase_chart = alt.Chart(eval_group_summary).mark_bar(cornerRadiusTopLeft=4, cornerRadiusTopRight=4).encode(
                         x=alt.X('model:N', title=None, axis=alt.Axis(labelAngle=-20)),
-                        y=alt.Y('WAPE:Q', title='Rata-rata WAPE (%)'),
+                        y=alt.Y('MASE:Q', title='Rata-rata MASE'),
                         color=alt.Color('model:N', legend=None),
                         column=alt.Column(f'{group_col}:N', title=None),
                         tooltip=[f'{group_col}:N', 'model:N'] + [f'{m}:Q' for m in metric_cols]
-                    ).properties(height=230, width=155)
-                    st.altair_chart(wape_chart)
+                    ).properties(height=230, width=220)
+                    st.altair_chart(mase_chart)
+                    st.dataframe(eval_group_summary, use_container_width=True, hide_index=True)
 
-                    eval_item_list = sorted(eval_df['item_name'].unique().tolist())
+                    eval_item_list = sorted(eval_sub['item_name'].unique().tolist())
                     sel_eval_item = st.selectbox("Inspect Detail Metrik per Produk", options=["Ringkasan Keseluruhan"] + eval_item_list)
+                    tier_col = 'demand_tier' if 'demand_tier' in eval_sub.columns else 'tier'
                     if sel_eval_item == "Ringkasan Keseluruhan":
-                        eval_tbl = eval_df.groupby(['tier', 'item_name', 'model'], as_index=False)[metric_cols].mean().round(3)
+                        eval_tbl = eval_sub.groupby([group_col, tier_col, 'item_name', 'model'], as_index=False)[metric_cols].mean().round(4)
                     else:
-                        eval_tbl = eval_df[eval_df['item_name'] == sel_eval_item][['fold', 'val_start', 'val_end', 'model'] + metric_cols]
+                        eval_tbl = eval_sub[eval_sub['item_name'] == sel_eval_item][['fold', 'phase', 'val_start', 'val_end', 'model'] + metric_cols]
                     st.dataframe(eval_tbl, use_container_width=True, hide_index=True)
 
         with tab_bom:
@@ -1421,7 +1466,10 @@ elif active_mod_clean == "03. Predictive Analytics":
                 with b_col1:
                     bom_date = st.selectbox("Tanggal Target Belanja", options=avail_dates, index=0)
                 with b_col2:
-                    bom_qty_col = st.selectbox("Basis Kuantitas Forecast", options=["forecast_rounded", "forecast_safe_stock", "forecast"], index=0)
+                    qty_opts = [c for c in ["forecast_mean", "p80_daily_share", "p90_daily_share"] if c in fc_df.columns]
+                    if not qty_opts:
+                        qty_opts = [c for c in ["forecast_rounded", "forecast_safe_stock", "forecast"] if c in fc_df.columns]
+                    bom_qty_col = st.selectbox("Basis Kuantitas Forecast V4", options=qty_opts, index=0)
                 with b_col3:
                     bom_df_factor = st.slider("Demand Factor (±15%)", min_value=0.85, max_value=1.15, value=1.00, step=0.05)
                 with b_col4:
@@ -1541,7 +1589,7 @@ elif active_mod_clean == "04. Promotion & Refund":
 # MODUL 05: RECOMMENDATIONS (DATA-DRIVEN)
 # ==============================================================================
 elif active_mod_clean == "05. Recommendations":
-    fc_df, _, _, _, seg_df = load_forecast_artifacts()
+    fc_df, wk_df, _, _, _, seg_df = load_forecast_artifacts()
 
     # 1. Hitung hari puncak & uplift akhir pekan dari data aktual terfilter
     day_net = df.groupby('day_name')['net_sales'].sum()
@@ -1551,12 +1599,18 @@ elif active_mod_clean == "05. Recommendations":
     wkdy_daily = df[~df['day_name'].isin(['Saturday', 'Sunday'])].groupby(df['datetime'].dt.date)['net_sales'].sum()
     uplift_pct = ((wknd_daily.mean() - wkdy_daily.mean()) / wkdy_daily.mean() * 100) if (not wkdy_daily.empty and wkdy_daily.mean() > 0) else 0.0
 
-    # 2. Produk volume #1 + proyeksi 7 hari dari forecast_7_days.csv
+    # 2. Produk volume #1 + proyeksi 7 hari dari hasil V4
     sold_df = df.loc[~df['is_refund']]
     top_vol_row = sold_df.groupby('item_name')['quantity'].sum().sort_values(ascending=False)
     top_vol_name = top_vol_row.index[0] if not top_vol_row.empty else "Bakso Kecil"
     top_vol_qty = float(top_vol_row.iloc[0]) if not top_vol_row.empty else 0.0
-    fc_top_7d = int(fc_df[fc_df['item_name'] == top_vol_name]['forecast_rounded'].sum()) if not fc_df.empty else 0
+    if not wk_df.empty and top_vol_name in wk_df['item_name'].values:
+        w_row = wk_df[wk_df['item_name'] == top_vol_name].iloc[0]
+        fc_top_7d = int(w_row['weekly_forecast_ceil'])
+        fc_top_p90 = int(w_row['weekly_p90_ceil'])
+    else:
+        fc_top_7d = int(np.ceil(fc_df[fc_df['item_name'] == top_vol_name]['forecast_mean'].sum())) if not fc_df.empty else 0
+        fc_top_p90 = fc_top_7d
 
     # 3. Top omzet makanan & minuman + average basket aktual
     top_rev_df = sold_df.groupby(['item_name', 'category'], as_index=False)['net_sales'].sum().sort_values('net_sales', ascending=False)
@@ -1565,9 +1619,10 @@ elif active_mod_clean == "05. Recommendations":
     food_lbl = f"{top_food.iloc[0]['item_name']} (Rp {fmt_id_num(top_food.iloc[0]['net_sales']/1e6, 2)} Jt)" if not top_food.empty else "Menu Utama"
     drink_lbl = f"{top_drink.iloc[0]['item_name']} (Rp {fmt_id_num(top_drink.iloc[0]['net_sales']/1e6, 2)} Jt)" if not top_drink.empty else "Minuman Terlaris"
 
-    # 4. Jumlah item Intermittent & Lumpy dari ADI-CV2
+    # 4. Jumlah item Intermittent aktif & inactive dari V4
     n_intermittent = int(seg_df['sbc_class'].isin(['Intermittent', 'Lumpy']).sum()) if not seg_df.empty else 44
-    n_sparse = int((seg_df['demand_tier'] == 'Sparse Demand').sum()) if not seg_df.empty else 14
+    n_inact = int(wk_df['is_inactive'].sum()) if (not wk_df.empty and 'is_inactive' in wk_df.columns) else 6
+    n_act_int = n_intermittent - n_inact
 
     # 5. Refund aktual dari df terfilter
     refund_cases_actual = int((df['is_refund'] | (df['refunds'] > 0)).sum())
@@ -1576,19 +1631,19 @@ elif active_mod_clean == "05. Recommendations":
     render_html(f"""
     <div class="rec-card">
         <div class="rec-card-title">1. Optimasi Shift Akhir Pekan (Sabtu – Minggu)</div>
-        <div class="rec-card-body">Pada periode data terpilih, hari puncak adalah <b>{peak_day}</b> dengan total omzet <b>Rp {fmt_id_num(peak_day_jt, 2)} Juta</b>. Rata-rata omzet harian akhir pekan tercatat <b>{uplift_pct:+.1f}%</b> dibanding hari kerja. Fokuskan penambahan staf dapur dan kasir pada jam makan siang &amp; malam di akhir pekan.</div>
+        <div class="rec-card-body">Pada periode data terpilih, hari puncak adalah <b>{peak_day}</b> dengan total omzet <b>Rp {fmt_id_num(peak_day_jt, 2)} Juta</b>. Rata-rata omzet harian akhir pekan tercatat <b>{uplift_pct:+.1f}%</b> dibanding hari kerja (selaras dengan koefisien positif Minggu &amp; Sabtu pada model <b>SARIMAX</b>).</div>
     </div>
     <div class="rec-card">
         <div class="rec-card-title">2. Kesiapan Stok Produk Tulang Punggung ({top_vol_name})</div>
-        <div class="rec-card-body"><b>{top_vol_name}</b> mencatat penjualan tertinggi sebanyak <b>{fmt_id_num(top_vol_qty)} porsi</b> dengan proyeksi 7 hari ke depan sebesar <b>{fmt_id_num(fc_top_7d)} porsi</b>. Pastikan persiapan adonan dan bahan utama disesuaikan lewat tab <i>Daftar Belanja Bahan Baku (BOM)</i> sebelum lonjakan akhir pekan.</div>
+        <div class="rec-card-body"><b>{top_vol_name}</b> mencatat penjualan tertinggi sebanyak <b>{fmt_id_num(top_vol_qty)} porsi</b> dengan proyeksi V4 7 hari ke depan sebesar <b>{fmt_id_num(fc_top_7d)} porsi</b> (stok pengaman <b>P90 = {fmt_id_num(fc_top_p90)} unit</b>). Pastikan persiapan adonan disesuaikan lewat tab <i>Daftar Belanja Bahan Baku (BOM)</i> sebelum akhir pekan.</div>
     </div>
     <div class="rec-card">
         <div class="rec-card-title">3. Paket Bundling Menu Unggulan (Naikkan Average Basket)</div>
         <div class="rec-card-body">Pasangkan kontributor omzet teratas <b>{food_lbl}</b> dengan <b>{drink_lbl}</b> untuk mendorong kenaikan <i>average basket size</i> dari posisi saat ini <b>Rp {fmt_id_num(avg_basket)}</b> per struk.</div>
     </div>
     <div class="rec-card">
-        <div class="rec-card-title">4. SOP Made-to-Order untuk {n_intermittent} Menu Intermittent/Lumpy ({n_sparse} Sparse)</div>
-        <div class="rec-card-body">Berdasarkan klasifikasi <b>ADI–CV²</b>, terdapat <b>{n_intermittent} menu</b> berpola sporadis/intermiten (termasuk {n_sparse} menu <i>Sparse Demand</i>). Terapkan stok beku terbatas (<i>frozen safety stock</i>) dan penyajian <i>Made-to-Order</i> agar tidak menimbulkan <i>food waste</i> bahan basah.</div>
+        <div class="rec-card-title">4. SOP Made-to-Order untuk {n_act_int} Menu Intermittent Aktif &amp; Penghentian Stok {n_inact} Menu Inactive</div>
+        <div class="rec-card-body">Dari <b>{n_intermittent} menu</b> berpola sporadis/intermiten, sebanyak <b>{n_inact} menu</b> tidak mengalami penjualan ≥180 hari berturut-turut sehingga dikeluarkan dari belanja rutin (<code>0</code> porsi), sedangkan <b>{n_act_int} menu aktif</b> dikendalikan memakai laju <b>Croston SBA</b> dan penyajian <i>Made-to-Order</i>.</div>
     </div>
     <div class="rec-card">
         <div class="rec-card-title">5. Konfirmasi Kasir 2 Langkah (Tekan Insiden Refund)</div>
