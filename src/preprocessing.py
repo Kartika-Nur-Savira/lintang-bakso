@@ -168,10 +168,10 @@ def categorize_demand_tiers(df: pd.DataFrame) -> pd.DataFrame:
 
 
 SBC_MODEL_ROUTING: Dict[str, str] = {
-    'Smooth': 'SARIMA / SARIMAX',
-    'Erratic': 'SARIMA / SARIMAX + Safety Buffer',
-    'Intermittent': 'Croston SBA / Made-to-Order',
-    'Lumpy': 'Croston SBA / Static Safety Stock',
+    'Smooth': 'SARIMAX',
+    'Erratic': 'SARIMAX + Safety Buffer',
+    'Intermittent': 'Made-to-Order / Stok Minimum',
+    'Lumpy': 'Made-to-Order / Static Safety Stock',
 }
 
 

@@ -1,28 +1,28 @@
 # Perbandingan Algoritma LSTM Dan SARIMAX Untuk Demand Forecast
 ## Studi Komparasi Pemodelan Deret Waktu Parametrik vs Deep Learning
 **Studi Kasus Bisnis:** Warung Bakso Lintang (Ketintang, Surabaya)  
-**Tujuan Penelitian:** Membandingkan akurasi dan karakteristik algoritma Long Short-Term Memory (LSTM) dengan keluarga model Seasonal Autoregressive Integrated Moving Average (SARIMA / SARIMAX) untuk peramalan permintaan menu harian (7 hari ke depan) serta integrasinya ke *Bill of Materials* (BOM) dapur.  
+**Tujuan Penelitian:** Membandingkan akurasi dan karakteristik algoritma **Long Short-Term Memory (`LSTM Multivariate`)**, **`SARIMAX`**, dan *baseline* **`Seasonal Naive`** untuk peramalan permintaan menu rutin harian (7 hari ke depan) serta integrasinya ke *Bill of Materials* (BOM) dapur.  
 **Dataset Utama:** [`data/daily_item_demand.csv`](data/daily_item_demand.csv) (18.423 baris, 69 produk, 267 hari kalender harian: 264 hari buka + 3 hari tutup, Jan–Sep 2026)
 
 ---
 
 ## 1. Executive Summary & Jawaban Riset
 
-### Pertanyaan 1 (Eksperimen A): Apakah penambahan variabel eksogen meningkatkan akurasi demand forecasting?
-Berdasarkan rancangan **Eksperimen A (`SARIMA` tanpa eksogen vs `SARIMAX` dengan eksogen kalender: `is_weekend`, `is_open`, `is_holiday` SKB 3 Menteri 2026, dan dummy `day_name`)** menggunakan validasi *Rolling-Origin* 4 fold (28 hari uji, `2026-08-28` s/d `2026-09-24`) di seluruh **69 produk**:
-- **Secara keseluruhan (69 produk):** `SARIMA` univariat mencatat rata-rata error lebih rendah (WAPE **92.84%**, MAE **1.9970**) dibanding `SARIMAX` (WAPE **114.94%**, MAE **2.0253**), dengan `SARIMAX` menang hanya di **18/69 produk** (Wilcoxon WAPE $p = 0.0006$).
-- **Pada 25 produk *Continuous* (`Smooth` + `Erratic`):** Kinerja `SARIMA` (WAPE **45.12%**, MAE **4.2089**) dan `SARIMAX` (WAPE **45.64%**, MAE **4.2259**) hampir seimbang dan tidak berbeda signifikan secara statistik (`SARIMAX` menang di **10/25 produk**, Wilcoxon WAPE $p = 0.4758$). Hal ini karena komponen musiman $(P,D,Q)_7$ pada `SARIMA` sudah menangkap siklus mingguan 7 hari secara efisien pada sampel $N=267$.
-- **Pada 44 produk *Intermittent / Lumpy*:** Penambahan 8 parameter eksogen pada `SARIMAX` menyebabkan *overfitting* dan menaikkan WAPE menjadi **154.32%** vs **119.96%** pada `SARIMA` (Wilcoxon $p = 0.0004$).
-- **Kesimpulan Eksperimen A:** Penambahan variabel eksogen kalender **tidak meningkatkan akurasi secara universal**; kontribusinya bersifat selektif pada sebagian item kontinu (`10/25` item), sementara pada item berfrekuensi nol tinggi `SARIMA` univariat lebih stabil.
+### Desain Evaluasi V4 (3 Model Inti pada 25 Menu Rutin, Tanpa `Croston SBA`)
+Seluruh **69 menu** disegmentasikan berdasarkan kerangka Syntetos–Boylan–Croston (ADI–$CV^2$):
+- **25 Menu Rutin (*Smooth/Erratic*):** Dievaluasi menggunakan **validasi 8-fold *Rolling-Origin*** (Folds 1–4 kalibrasi + Folds 5–8 holdout 28 hari: `2026-08-28` s/d `2026-09-24`) pada **3 model inti** di skala asli (`none`):
+  1. **`Seasonal Naive`** *(baseline kontrol tanpa eksogen: menyalin penjualan 7 hari sebelumnya)*
+  2. **`SARIMAX(1,0,1)(0,0,0)[7]`** *(model statistik utama + variabel eksogen 6 dummy hari + `is_holiday`)*
+  3. **`LSTM Multivariate`** *(deep learning pembanding — 5 seed `[42..46]`, variabel eksogen identik)*
+- **44 Menu Jarang Laku / Non-Aktif (*Intermittent/Lumpy*):** Tidak di-forecast dengan model time-series (tanpa `Croston SBA`), melainkan dikelola melalui kebijakan operasional **Made-to-Order / Stok Minimum**.
 
----
+### Ringkasan Temuan Utama (Holdout 28 Hari, $n = 25$ Menu Rutin)
+- **`SARIMAX` unggul terbaik di seluruh metrik utama:** Mencatat rata-rata **`MASE = 0.6434`**, **`MAE = 4.2015`**, **`RMSE = 5.1699`**, **`WAPE = 49.07%`**, dan **`Bias = +0.1978`**, dengan tingkat konvergensi MLE **`200/200` (`100%`)**.
+- **`SARIMAX` mengungguli `LSTM Multivariate` secara signifikan:** Pada input variabel eksogen yang identik, `SARIMAX` (`MASE = 0.6434`) lebih akurat dibanding `LSTM Multivariate` 5-seed (`MASE = 0.6842`, `MAE = 4.5103`, `WAPE = 52.18%`, `Bias = +1.5461`; Wilcoxon signed-rank $W = 33.0, p = 0.0002$).
+- **Jauh mengungguli baseline `Seasonal Naive`:** Baik `SARIMAX` maupun `LSTM Multivariate` mengalahkan `Seasonal Naive` (`MASE = 0.8674`, `MAE = 5.6157`, `WAPE = 63.50%`) secara signifikan (masing-masing Wilcoxon $p < 0.0001$).
+- **Efek Eksogen Terbukti pada Menu Utama (*Bakso Kecil*):** Hari Minggu (`+18.56` porsi, $p = 0.0016$), Sabtu (`+11.82` porsi, $p = 0.0198$), dan Hari Libur Nasional (`+12.12` porsi, $p = 0.0424$) menaikkan permintaan secara signifikan dibanding hari acuan Jumat.
 
-### Pertanyaan 2 (Eksperimen B): Apakah SARIMAX atau LSTM Multivariate lebih unggul dengan input sebanding?
-Pada **Eksperimen B (`SARIMAX` vs `LSTM Multivariate`)**, kedua model menerima **himpunan variabel eksogen kalender yang identik** dengan *scaling* eksklusif pada data latih per fold (`MinMaxScaler`) dan *inverse transform* sebelum evaluasi:
-- **Pada 25 produk *Continuous* (`Smooth` + `Erratic`):** **`SARIMAX` unggul signifikan secara statistik atas `LSTM Multivariate`** baik dari rata-rata WAPE (**45.64%** vs **49.04%**, Wilcoxon $p = 0.0283$) maupun MAE (**4.2259** vs **4.5659**, Wilcoxon $p = 0.0219$), menang di **18/25 produk** (*win rate* 72%). `LSTM Multivariate` juga cenderung memiliki bias positif (`+1.21` porsi vs `-0.85` pada `SARIMAX`).
-- **Perbandingan dengan LSTM Univariat Sebelumnya:** Penambahan variabel eksogen pada `LSTM Multivariate` membuat performa deep learning jauh lebih kompetitif pada item bervolume tinggi (mis. pada *Bakso Kecil* mencapai WAPE 28-hari **35.99%** vs **36.93%** SARIMAX, dan pada *Bakso Telur Asin* membaik dari WAPE ~66% menjadi **51.66%**), namun secara statistik lintas produk **`SARIMAX` tetap lebih unggul dan konsisten** untuk ukuran sampel $N=267$.
-
-> **Rekomendasi Riset Lanjutan:** Untuk memanfaatkan kekuatan deep learning (*LSTM / DeepAR / TFT*) secara penuh di masa mendatang, disarankan menunggu akumulasi data minimal **2–3 tahun ($>1.000$ hari)** dengan pendekatan *Global Forecasting Model* lintas seluruh 69 produk secara simultan.
+> **Rekomendasi Riset Lanjutan:** Untuk memanfaatkan kekuatan deep learning (*LSTM / DeepAR / TFT*) secara penuh di masa mendatang, disarankan menunggu akumulasi data minimal **2–3 tahun ($>1.000$ hari)** dengan pendekatan *Global Forecasting Model* lintas seluruh menu secara simultan.
 
 ---
 
@@ -51,15 +51,15 @@ lintang-bakso/
 │   ├── 01_data_understanding.ipynb           # Integritas panel, volume tier & klasifikasi ADI-CV2
 │   ├── 02_exploratory_data_analysis.ipynb    # Analisis tren agregat, kategori, weekday vs weekend
 │   ├── 03_time_series_analysis.ipynb         # Dekomposisi aditif, uji ADF & correlogram ACF/PACF
-│   ├── 04_sarimax_modeling.ipynb             # Controlled Grid Search & 4-panel diagnostik residual
-│   └── 05_forecasting_evaluation.ipynb       # Rolling-Origin CV (4 folds) & proyeksi 7 hari ke depan
+│   ├── 04_sarimax_modeling.ipynb             # Spesifikasi SARIMAX seragam, audit eksogen & diagnostik residual
+│   └── 05_forecasting_evaluation.ipynb       # Rolling-Origin CV 8-fold (3 model inti) & proyeksi 7 hari (SARIMAX)
 │
 ├── outputs/
-│   ├── best_model_parameters.csv             # Parameter pra-test SARIMA & SARIMAX seluruh 69 produk
-│   ├── evaluation_results.csv                # Metrik per-fold 69 produk x 4 folds x 5 model
-│   ├── evaluation_summary_all_items.csv      # Ringkasan evaluasi 28 hari & model terbaik OOS per produk
-│   ├── evaluation_daily_predictions.csv      # Prediksi harian out-of-sample untuk plot Actual vs Predicted
-│   ├── forecast_7_days.csv                   # Proyeksi 7 hari ke depan + 95% CI + Safety Stock (483 baris)
+│   ├── best_model_parameters_v4.csv          # Spesifikasi SARIMAX 25 menu rutin & routing 44 menu intermittent
+│   ├── evaluation_results_v4.csv             # Metrik per-fold 25 menu rutin x 8 folds x 3 model inti
+│   ├── evaluation_summary_v4.csv             # Ringkasan holdout 28 hari (Seasonal Naive, SARIMAX, LSTM Multivariate)
+│   ├── forecast_7_days_v4.csv                # Proyeksi harian 7 hari ke depan 25 menu rutin (SARIMAX)
+│   ├── forecast_weekly_v4.csv                # Proyeksi mingguan + buffer stok aman Pooled P80/P90
 │   ├── daily_shopping_recommendation.json    # Output daftar belanja harian dari BOM Engine
 │   ├── dashboard_bi_preview.html             # Pratinjau dashboard HTML interaktif (Chart.js + PapaParse)
 │   ├── embedded_baseline.js                  # Baseline data (granularitas jam) untuk pratinjau HTML
@@ -67,9 +67,9 @@ lintang-bakso/
 │
 ├── src/
 │   ├── __init__.py                           # Package initializer
-│   ├── preprocessing.py                      # Pemuatan data, imputasi hari tutup, ADI-CV2, fitur eksogen
-│   ├── modeling.py                           # Estimasi SARIMA/SARIMAX, grid search, diagnostik, PyTorch LSTM
-│   └── evaluation.py                         # MAE/RMSE/WAPE/Bias, Croston SBA & Rolling-Origin CV
+│   ├── preprocessing.py                      # Pemuatan data, imputasi hari tutup, ADI-CV2, fitur eksogen V2
+│   ├── modeling.py                           # Estimasi SARIMAX, diagnostik residual, PyTorch LSTM Multivariate
+│   └── evaluation.py                         # MAE/RMSE/WAPE/MASE/Bias, Wilcoxon & Rolling-Origin CV 8-fold
 │
 ├── app.py                                    # Aplikasi Dashboard Business Intelligence (Streamlit)
 ├── bom_engine.py                             # Mesin kalkulasi Bill of Materials 2-tingkat (SSoT v3.0)
@@ -96,10 +96,10 @@ lintang-bakso/
      - **Low Demand (21 produk, 30.4%):** Rata-rata $<1.0$ porsi/hari (hari nol $<90\%$).
      - **Sparse Demand (14 produk, 20.3%):** Hari nol $\ge 90\%$ atau `is_sparse_item=True` (*Bakso Beranak, Bingo Cone, Choco Melt, Air Putih*, dll.).
    - **Klasifikasi Syntetos–Boylan–Croston (`classify_adi_cv2`, ambang $\text{ADI}=1.32$, $CV^2=0.49$):**
-     - **Smooth (23 produk):** 14 *High Demand* + 9 *Medium Demand* $\rightarrow$ ideal untuk **SARIMA / SARIMAX**.
-     - **Erratic (2 produk):** *Bakso Jumbo Merekah*, *Mie Gebres* $\rightarrow$ **SARIMA / SARIMAX + Safety Buffer**.
-     - **Intermittent (32 produk):** 5 *Medium Demand* (mis. *Bakso Pedas* 67.8% nol, *Es Teler Regular* 78.4% nol) + 16 *Low* + 11 *Sparse* $\rightarrow$ **Croston SBA / Made-to-Order**.
-     - **Lumpy (12 produk):** 4 *Medium* + 5 *Low* + 3 *Sparse* $\rightarrow$ **Croston SBA / Static Safety Stock**.
+     - **Smooth (23 produk):** 14 *High Demand* + 9 *Medium Demand* $\rightarrow$ ideal untuk **SARIMAX**.
+     - **Erratic (2 produk):** *Bakso Jumbo Merekah*, *Mie Gebres* $\rightarrow$ **SARIMAX + Safety Buffer**.
+     - **Intermittent (32 produk):** 5 *Medium Demand* (mis. *Bakso Pedas* 67.8% nol, *Es Teler Regular* 78.4% nol) + 16 *Low* + 11 *Sparse* $\rightarrow$ **Made-to-Order / Stok Minimum**.
+     - **Lumpy (12 produk):** 4 *Medium* + 5 *Low* + 3 *Sparse* $\rightarrow$ **Made-to-Order / Static Safety Stock**.
 
 ---
 
@@ -116,63 +116,39 @@ lintang-bakso/
 
 ---
 
-### Tahap 4: Pemodelan SARIMA vs SARIMAX & Audit Eksogen (Pra-Test, Anti-Leakage)
-1. **Audit Variabel Eksogen (`EXOG_FEATURE_COLUMNS`):** Menggunakan 8 fitur kalender/operasional *full rank* bebas multikolinearitas dan diketahui di muka: `is_weekend`, `is_open`, `is_holiday` (Hari Libur Nasional 2026 SKB 3 Menteri, +22.1% lift permintaan pada hari libur buka), dan 5 dummy hari (`day_Monday`–`day_Thursday`, `day_Saturday`). Variabel `discount_applied` (`is_promo`) dari `sales_final.csv` diaudit dan **tidak dipakai** karena bersifat *post-hoc* transaksional (tercatat di 264/264 hari buka tanpa jadwal kalender ke depan).
-2. **Grid Search Pra-Test 69 Produk ([`outputs/best_model_parameters.csv`](outputs/best_model_parameters.csv)):** Dijalankan **eksklusif pada 239 hari pra-test** (`2026-01-01` s/d `2026-08-27`) agar tidak menyentuh data uji. Berdasarkan AIC pra-test, **64 produk** memilih orde `SARIMA` dan **5 produk** memilih orde `SARIMAX`, sedangkan **keputusan model akhir ditetapkan berdasarkan evaluasi out-of-sample** di Tahap 5.
-3. **Diagnostik Residual (Bakso Kecil, Pra-Test):**
-   - **Uji Ljung-Box:** Lag 7 ($Q = 4.02, p = 0.7774 > 0.05$) dan Lag 14 ($Q = 10.37, p = 0.7345 > 0.05$) $\rightarrow$ residual terbukti **White Noise**.
-   - **Uji Jarque-Bera:** $JB = 1.074,85$ ($p < 0.0001$), $\mu_e = -1.18$, *skewness* $= 1.82$, *kurtosis* $= 12.73$.
+### Tahap 4: Pemodelan `SARIMAX` Seragam & Audit Eksogen (Pra-Holdout, Anti-Leakage)
+1. **Audit Variabel Eksogen (`EXOG_FEATURE_COLUMNS_V2`):** Menggunakan 7 fitur kalender *full rank* bebas multikolinearitas dan diketahui di muka: **6 dummy hari** (`day_Monday` s/d `day_Sunday` dengan Jumat sebagai referensi) + **`is_holiday`** (17 Hari Libur Nasional Indonesia 2026 SKB 3 Menteri). Variabel pasca-transaksi (`discount_applied`, harga efektif, `n_receipts`, dll.) **tidak dipakai** untuk mencegah *data leakage*, dan harga paten per menu tidak dimasukkan karena bernilai konstan (*varians = 0*) pada pemodelan per item.
+2. **Spesifikasi Tunggal 25 Menu Rutin ([`outputs/best_model_parameters_v4.csv`](outputs/best_model_parameters_v4.csv)):** Dijalankan eksklusif pada 239 hari pra-holdout (`2026-01-01` s/d `2026-08-27`). Seluruh **25 produk *Smooth/Erratic*** memakai **`SARIMAX(1,0,1)(0,0,0)[7]`** ($D = 0$, skala asli `none`) dengan konvergensi MLE **`25/25` (`100%`)**, sementara **44 produk *Intermittent/Lumpy*** diarahkan ke kebijakan **Made-to-Order / Stok Minimum**.
+3. **Diagnostik Residual (`Bakso Kecil`, Pra-Holdout, $n = 236$, `arma_df = 2`):**
+   - **Uji Ljung-Box:** Lag 7 ($Q = 3.2074, p = 0.6680 > 0.05$) dan Lag 14 ($Q = 6.3260, p = 0.8988 > 0.05$) $\rightarrow$ residual terbukti **White Noise**.
+   - **Uji Jarque-Bera:** $JB = 1.219,13$ ($p < 0.0001$), *skewness* $= +1.90$, *kurtosis* $= 13.47$ akibat lonjakan outlier positif.
 
 ---
 
-### Tahap 5: Validasi Rolling-Origin (69 Produk, 28 Hari Uji) & Proyeksi 7 Hari ke Depan
-Ringkasan agregat 28 hari out-of-sample (4 fold $\times$ 7 hari) dari [`outputs/evaluation_summary_all_items.csv`](outputs/evaluation_summary_all_items.csv):
+### Tahap 5: Validasi 8-Fold Rolling-Origin (25 Menu Rutin, 3 Model Inti) & Proyeksi 7 Hari ke Depan
+Ringkasan agregat 28 hari holdout (Folds 5–8: `2026-08-28` s/d `2026-09-24`) dari [`outputs/evaluation_summary_v4.csv`](outputs/evaluation_summary_v4.csv):
 
-**1. Perbandingan Lintas Kelompok Pola Permintaan (Continuous vs Intermittent/Lumpy):**
+**1. Perbandingan 3 Model Inti pada 25 Menu Rutin (*Smooth/Erratic*, Skala Asli):**
 
-| Kelompok Pola | Model | Mean MAE | Mean RMSE | Mean WAPE (%) | Mean MAPE (%) | Mean Bias |
-|---|---|---:|---:|---:|---:|---:|
-| **Continuous (`Smooth`/`Erratic`, n=25)** | **Croston SBA** | 4.1547 | 5.4716 | **44.25%** | **49.85%** | -1.3522 |
-| | **SARIMA** | **4.2089** | **5.3931** | **45.12%** | 53.09% | -0.7744 |
-| | **SARIMAX** | 4.2259 | 5.4183 | 45.64% | 53.63% | -0.8525 |
-| | **LSTM Multivariate** | 4.5659 | 5.6775 | 49.04% | 68.34% | +1.2109 |
-| | Seasonal Naive | 5.6157 | 7.0822 | 60.04% | 69.59% | -0.6643 |
-| **Intermittent/Lumpy (n=44)** | Seasonal Naive | 0.7662 | 1.1720 | 76.28% | 90.97% | -0.1023 |
-| | **SARIMA** | **0.7402** | **0.9914** | 119.96% | 72.78% | +0.0227 |
-| | LSTM Multivariate | 0.8221 | 1.1197 | 149.58% | 72.26% | +0.0790 |
-| | SARIMAX | 0.7750 | 1.0239 | 154.32% | 71.55% | +0.0381 |
-| | Croston SBA | 1.0693 | 1.3079 | 156.58% | **69.63%** | -0.1648 |
+| Model | Eksogen | Mean MAE | Mean RMSE | Mean Bias | Mean MASE | Mean WAPE (%) |
+|---|---:|---:|---:|---:|---:|---:|
+| **`SARIMAX(1,0,1)(0,0,0)[7]`** | Ya | **4.2015** | **5.1699** | **+0.1978** | **0.6434** | **49.07%** |
+| **`LSTM Multivariate`** *(5 seed)* | Ya | 4.5103 | 5.4454 | +1.5461 | 0.6842 | 52.18% |
+| **`Seasonal Naive`** *(baseline)* | Tidak | 5.6157 | 6.8845 | -0.6643 | 0.8674 | 63.50% |
 
-**2. Detail 4 Produk Representatif (28 Hari Out-of-Sample):**
+*Catatan Metrik:* **WAPE** dan **MASE** digunakan sebagai pengganti **MAPE** karena data harian per menu mengandung angka nol ($y_t = 0$) dan volume kecil yang membuat MAPE tidak terdefinisi ($\infty$) atau meledak secara tidak proporsional.
 
-| Kuadran & SBC | Produk Sampel | Model | MAE | RMSE | WAPE (%) | MAPE (%) | Bias | Pemenang OOS |
-|---|---|---|---:|---:|---:|---:|---:|---|
-| **High × Smooth** | **Bakso Kecil** | **LSTM Multivariate** | **16.91** | **21.48** | **35.99%** | 59.76% | +1.66 | **LSTM Multivariate** |
-| | | SARIMA | 17.34 | 21.61 | 36.89% | 51.63% | -4.25 | |
-| | | SARIMAX | 17.36 | 21.65 | 36.93% | **51.05%** | -4.71 | |
-| | | Seasonal Naive | 20.46 | 24.94 | 43.54% | 61.47% | -4.11 | |
-| **Medium × Smooth** | **Bakso Telur Asin** | **SARIMA** | **0.9219** | **1.1870** | **46.93%** | **39.76%** | +0.03 | **SARIMA** |
-| | | LSTM Multivariate | 1.0148 | 1.2165 | 51.66% | 51.03% | +0.46 | |
-| | | SARIMAX | 1.1984 | 1.4949 | 61.01% | 64.89% | +0.83 | |
-| | | Seasonal Naive | 1.3214 | 1.6147 | 67.27% | 79.00% | -0.04 | |
-| **Low × Intermittent** | **Mie Spicy Barbeque** | **SARIMA** | **0.2291** | **0.3506** | **160.37%** | 87.51% | -0.02 | **SARIMA** |
-| | | LSTM Multivariate | 0.2514 | 0.3556 | 176.00% | 76.08% | +0.03 | |
-| | | SARIMAX | 0.3733 | 0.3997 | 261.33% | **66.40%** | +0.18 | |
-| **Sparse × Intermittent** | **Bakso Beranak** | SARIMAX | 0.0011 | 0.0017 | 100.00% | NaN* | +0.001 | SARIMAX* |
-| | | Croston SBA | 0.3361 | 0.3361 | 100.00% | NaN* | +0.34 | *(Operasional: Frozen)* |
+**2. Uji Signifikansi Wilcoxon Signed-Rank (Holdout MASE, $n = 25$):**
+- **`SARIMAX` vs `LSTM Multivariate`:** $W = 33.0$, **$p = 0.0002$** *(Signifikan — `SARIMAX` unggul)*
+- **`SARIMAX` vs `Seasonal Naive`:** $W = 2.0$, **$p < 0.0001$** *(Signifikan)*
+- **`LSTM Multivariate` vs `Seasonal Naive`:** $W = 1.0$, **$p < 0.0001$** *(Signifikan)*
 
-*\*Catatan: Pada item Sparse yang bernilai 0 di seluruh 28 hari uji (`Bakso Beranak`), `MAPE` menjadi `NaN` karena tidak ada observasi `actual > 0`, dan model kontinu yang memprediksi dekat 0 menghasilkan MAE terkecil secara matematis tetapi berisiko stockout; untuk operasional dapur tetap disarankan memakai laju Croston SBA (0.34 porsi/hari) dan stok beku Made-to-Order.*
-
-**3. Distribusi Pemenang Out-of-Sample (`best_oos_model` di 69 Produk) & Proyeksi 7 Hari (`outputs/forecast_7_days.csv`):**
-- **Pemenang OOS:** `SARIMA` (**36 produk**), `LSTM Multivariate` (**14 produk**), `SARIMAX` (**12 produk**), `Croston SBA` (**7 produk**).
-- **Proyeksi 7 Hari (`2026-09-25` s/d `2026-10-01`):** Total seluruh 69 menu adalah **2.340 porsi** (`forecast_rounded`) atau **2.600 unit** (`forecast_safe_stock`). Contoh *Bakso Kecil* (`LSTM Multivariate`):
-  - `2026-09-25` (Jumat): **47.49** $\rightarrow$ **47 porsi** (95% CI: `[5.39, 89.59]`) | Safe Stock: **48**
-  - `2026-09-26` (Sabtu): **58.38** $\rightarrow$ **58 porsi** (95% CI: `[16.28, 100.48]`) | Safe Stock: **59**
-  - `2026-09-27` (Minggu): **67.65** $\rightarrow$ **68 porsi** (95% CI: `[25.55, 109.75]`) | Safe Stock: **68** (*Peak Weekend*)
-  - `2026-09-28` (Senin): **43.90** $\rightarrow$ **44 porsi** (95% CI: `[1.80, 86.00]`) | Safe Stock: **44**
-  - `2026-09-29` (Selasa): **42.07** $\rightarrow$ **42 porsi** (95% CI: `[0.00, 84.17]`) | Safe Stock: **43**
-  - `2026-09-30` (Rabu): **47.40** $\rightarrow$ **47 porsi** (95% CI: `[5.30, 89.50]`) | Safe Stock: **48**
-  - `2026-10-01` (Kamis): **44.99** $\rightarrow$ **45 porsi** (95% CI: `[2.89, 87.09]`) | Safe Stock: **45**
+**3. Proyeksi Belanja 7 Hari ke Depan (`outputs/forecast_7_days_v4.csv` & `outputs/forecast_weekly_v4.csv`):**
+- **Aturan Produksi Tunggal:** Seluruh **25 menu rutin** di-forecast menggunakan **`SARIMAX`**, sedangkan **44 menu jarang laku / non-aktif** dikelola dengan kebijakan *Made-to-Order / Stok Minimum*.
+- **Sanity Check Mingguan (`2026-09-25` s/d `2026-10-01`):**
+  - Total forecast rata-rata 25 menu rutin: **`2.121,82` porsi** (`Ceil = 2.137`, **`+8,17%`** dibanding rata-rata aktual 4 minggu terakhir `1.961,50` porsi/minggu).
+  - Buffer stok aman mingguan (*pooled weekly quantiles*): **`Pooled P80 = 2.424` porsi** (`Cov@P80 = 67.00%`) dan **`Pooled P90 = 2.630` porsi** (`Cov@P90 = 92.00%`).
+  - Top-5 menu rutin mingguan (`SARIMAX`): *Bakso Kecil* (`350` porsi; `P90 = 422`), *Mie Kuning/Putih* (`204`; `P90 = 247`), *Es Teh/Lemontea Refill* (`164`; `P90 = 204`), *Bakso Urat Kecil* (`128`; `P90 = 155`), *Tahu* (`127`; `P90 = 157`).
 
 ---
 
