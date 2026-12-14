@@ -1312,25 +1312,31 @@ def compute_pooled_weekly_quantiles_and_coverage(
 
 
 # ==============================================================================
-# EVALUASI V4 (VERSI RINGKAS & BERSIH): 1 MODEL SARIMAX SERAGAM + CROSTON SBA
+# EVALUASI V4 (VERSI RINGKAS & BERSIH): 3 MODEL INTI (SEASONAL NAIVE, SARIMAX, LSTM)
 # ==============================================================================
 
 def evaluate_smooth_worker_v4(task: Tuple) -> Tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, Dict]:
     """
     Worker paralel versi ringkas (V4) untuk 25 item Smooth/Erratic pada skala asli ('none'):
-    hanya mengevaluasi 4 model inti (Seasonal Naive, SARIMA, SARIMAX, LSTM Multivariate 5-seed).
+    hanya mengevaluasi 3 model inti (Seasonal Naive, SARIMAX, LSTM Multivariate 5-seed).
     """
-    (
-        item, category, tier, sbc_cls, y_raw, y_imp, x_v2,
-        sar_o, sar_so, sx_o, sx_so, lstm_seeds, lstm_epochs,
-    ) = task
+    if len(task) == 11:
+        (
+            item, category, tier, sbc_cls, y_raw, y_imp, x_v2,
+            sx_o, sx_so, lstm_seeds, lstm_epochs,
+        ) = task
+    else:
+        (
+            item, category, tier, sbc_cls, y_raw, y_imp, x_v2,
+            _sar_o, _sar_so, sx_o, sx_so, lstm_seeds, lstm_epochs,
+        ) = task
     horizon = 7
     n_sel, n_hold = 4, 4
     total_folds = n_sel + n_hold
     start_train_len = len(y_raw) - total_folds * horizon
 
     fold_rows, pred_rows, seed_fold_rows = [], [], []
-    conv = {'sarima_total': 0, 'sarima_conv': 0, 'sarimax_total': 0, 'sarimax_conv': 0}
+    conv = {'sarimax_total': 0, 'sarimax_conv': 0}
 
     for fold in range(total_folds):
         fold_num = fold + 1
@@ -1348,16 +1354,6 @@ def evaluate_smooth_worker_v4(task: Tuple) -> Tuple[pd.DataFrame, pd.DataFrame, 
 
         sn_pred = seasonal_naive_forecast(tr_raw, horizon=horizon, s=7)
 
-        conv['sarima_total'] += 1
-        try:
-            sar_pred, _, c_sar = _fit_and_predict_pair(
-                tr_raw, None, None, sar_o, sar_so, 'none', horizon=horizon, maxiter=120
-            )
-            if c_sar:
-                conv['sarima_conv'] += 1
-        except Exception:
-            sar_pred = np.full(horizon, float(tr_raw.dropna().mean()))
-
         conv['sarimax_total'] += 1
         try:
             sx_pred, _, c_sx = _fit_and_predict_pair(
@@ -1366,7 +1362,7 @@ def evaluate_smooth_worker_v4(task: Tuple) -> Tuple[pd.DataFrame, pd.DataFrame, 
             if c_sx:
                 conv['sarimax_conv'] += 1
         except Exception:
-            sx_pred = sar_pred.copy()
+            sx_pred = sn_pred.copy()
 
         seed_preds = []
         for sv in lstm_seeds:
@@ -1386,7 +1382,6 @@ def evaluate_smooth_worker_v4(task: Tuple) -> Tuple[pd.DataFrame, pd.DataFrame, 
 
         for m_name, p_arr in [
             ('Seasonal Naive', sn_pred),
-            ('SARIMA', sar_pred),
             ('SARIMAX', sx_pred),
             ('LSTM Multivariate', lstm_pred),
         ]:
