@@ -39,7 +39,6 @@ const navigation: Array<{
 ];
 
 const SIDEBAR_ROLE_STORAGE_KEY = 'bl_sidebar_role';
-let cachedSidebarRole: UserRole | null = null;
 
 function isOwnerOnlyPath(pathname: string): boolean {
   return (
@@ -54,26 +53,9 @@ function isOwnerOnlyPath(pathname: string): boolean {
   );
 }
 
-function readStoredSidebarRole(): UserRole | null {
-  if (cachedSidebarRole) return cachedSidebarRole;
-  if (typeof window === 'undefined') return null;
-
-  try {
-    const raw = window.sessionStorage.getItem(SIDEBAR_ROLE_STORAGE_KEY);
-    if (raw === 'owner' || raw === 'kitchen_staff') {
-      cachedSidebarRole = raw;
-      return raw;
-    }
-  } catch {
-    // Abaikan jika sessionStorage dibatasi oleh browser
-  }
-
-  return null;
-}
 
 function writeStoredSidebarRole(nextRole: UserRole | null) {
-  cachedSidebarRole = nextRole;
-  if (typeof window === 'undefined') return;
+if (typeof window === 'undefined') return;
 
   try {
     if (nextRole) {
@@ -96,13 +78,6 @@ export default function Sidebar({ isOpen, onClose, userRole }: SidebarProps) {
   useEffect(() => {
     if (userRole) {
       writeStoredSidebarRole(userRole);
-      setRole(userRole);
-      return;
-    }
-
-    const stored = readStoredSidebarRole();
-    if (stored) {
-      setRole(stored);
     }
   }, [userRole]);
 

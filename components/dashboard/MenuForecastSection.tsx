@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
   AlertCircle,
@@ -58,12 +58,8 @@ export default function MenuForecastSection({
   error,
   onRetry,
 }: MenuForecastSectionProps) {
-  const [selectedHorizon, setSelectedHorizon] = useState<ForecastHorizonDays>(1);
+  const [selectedHorizon, setSelectedHorizon] = useState<ForecastHorizonDays>(() => readStoredForecastHorizon(1));
   const [syncingShopping, setSyncingShopping] = useState(false);
-
-  useEffect(() => {
-    setSelectedHorizon(readStoredForecastHorizon(1));
-  }, []);
 
   const handleHorizonChange = async (nextValue: number) => {
     const nextHorizon = clampForecastHorizon(nextValue, 1);

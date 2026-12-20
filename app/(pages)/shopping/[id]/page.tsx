@@ -12,7 +12,7 @@ import {
 
 import type { ShoppingItemDetail } from '@/lib/types';
 import { getShoppingItemDetailWithMeta } from '@/lib/services/shopping.service';
-import type { ApiResponseMeta } from '@/lib/api';
+import type { } from '@/lib/api';
 import IngredientDetail from '@/components/shopping/IngredientDetail';
 import { shoppingPreviewDetails } from '@/lib/mocks/shopping-preview';
 
@@ -26,7 +26,6 @@ function ShoppingDetailContent() {
 
   const [detail, setDetail] = useState<ShoppingItemDetail | null>(null);
   const [detailItemId, setDetailItemId] = useState('');
-  const [meta, setMeta] = useState<ApiResponseMeta | undefined>();
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState('');
 
@@ -51,11 +50,9 @@ function ShoppingDetailContent() {
           setErrorMessage('Data preview bahan baku tidak ditemukan.');
           setDetail(null);
           setDetailItemId('');
-          setMeta(undefined);
         } else {
           setDetail(previewDetail);
           setDetailItemId(itemId);
-          setMeta(undefined);
         }
 
         setIsLoading(false);
@@ -71,7 +68,6 @@ function ShoppingDetailContent() {
 
         setDetail(response.data);
         setDetailItemId(itemId);
-        setMeta(response.meta);
       } catch (error) {
         if (signal?.aborted) return;
 

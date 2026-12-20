@@ -143,12 +143,8 @@ export default function DemoForecasting({
   onRefresh,
   actuals = [],
 }: DemoForecastingProps) {
-  const [selectedHorizon, setSelectedHorizon] = useState<ForecastHorizonDays>(7);
+  const [selectedHorizon, setSelectedHorizon] = useState<ForecastHorizonDays>(() => readStoredForecastHorizon(7));
   const [syncingShopping, setSyncingShopping] = useState(false);
-
-  useEffect(() => {
-    setSelectedHorizon(readStoredForecastHorizon(7));
-  }, []);
   const [noticeText, setNoticeText] = useState('Berhasil menerapkan filter.');
   const [draftMenuSearch, setDraftMenuSearch] = useState('');
   const [draftDetailMetric, setDraftDetailMetric] =

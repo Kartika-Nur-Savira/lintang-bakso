@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 import { apiError, apiSuccess, requireRole } from '@/lib/api-helpers';
+import { recordActivity } from '@/lib/services/activity-log.service';
 import type {
   MenuCategory,
   SalesUploadDetailRow,
@@ -159,6 +160,15 @@ export async function PATCH(
       status: row.status,
       refundReason: row.refund_reason,
     };
+    await recordActivity(auth.supabase, {
+      actorId: auth.user.id,
+      actorEmail: auth.user.email ?? null,
+      actorRole: auth.user.role ?? null,
+      action: 'sales_row_updated',
+      entityType: 'sales',
+      description: 'Mengubah baris data CSV penjualan.',
+    });
+
 
     return apiSuccess(
       updated,

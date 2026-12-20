@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import {useState, useEffect} from 'react';
 import { useRouter } from 'next/navigation';
 import {
   BookOpen,
@@ -34,6 +34,158 @@ export default function ProfileForm({ user }: ProfileFormProps) {
   const [deletePassword, setDeletePassword] = useState('');
   const [isDeletingAccount, setIsDeletingAccount] = useState(false);
   const [deleteError, setDeleteError] = useState('');
+
+  const [newEmail, setNewEmail] = useState('');
+  const [emailPassword, setEmailPassword] = useState('');
+  const [isUpdatingEmail, setIsUpdatingEmail] = useState(false);
+  const [emailError, setEmailError] = useState('');
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmNewPassword, setConfirmNewPassword] = useState('');
+  const [isUpdatingPassword, setIsUpdatingPassword] = useState(false);
+  const [passwordError, setPasswordError] = useState('');
+  const [statusNotice, setStatusNotice] = useState('');
+  interface ActivityLogItem {
+    id: string;
+    actor_email: string | null;
+    actor_role: string | null;
+    action: string;
+    entity_type: string;
+    description: string;
+    created_at: string;
+  }
+  const [activityLogs, setActivityLogs] = useState<ActivityLogItem[]>([]);
+  const [loadingLogs, setLoadingLogs] = useState(false);
+  const [logsError, setLogsError] = useState('');
+  const [showAllLogs, setShowAllLogs] = useState(false);
+  const [logsReloadKey, setLogsReloadKey] = useState(0);
+
+  useEffect(() => {
+    if (activeSection !== 'guide') return;
+    const controller = new AbortController();
+    let active = true;
+
+    fetch('/api/activity-logs?limit=25', {
+      credentials: 'include',
+      signal: controller.signal,
+    })
+      .then(async (res) => {
+        const json = await res.json().catch(() => null);
+        if (!res.ok || !json?.success) {
+          throw new Error(json?.message || 'Gagal memuat riwayat aktivitas.');
+        }
+        if (active && Array.isArray(json.data)) {
+          setActivityLogs(json.data as ActivityLogItem[]);
+          setLogsError('');
+        }
+      })
+      .catch((err) => {
+        if (controller.signal.aborted || !active) return;
+        setLogsError(err instanceof Error ? err.message : 'Gagal memuat riwayat aktivitas.');
+      })
+      .finally(() => {
+        if (active) setLoadingLogs(false);
+      });
+
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [activeSection, logsReloadKey]);
+
+  const resetDialogStates = () => {
+    setLogoutError('');
+    setDeleteError('');
+    setEmailError('');
+    setPasswordError('');
+    setEmailPassword('');
+    setCurrentPassword('');
+    setNewPassword('');
+    setConfirmNewPassword('');
+  };
+
+  const handleChangeEmail = async () => {
+    const trimmedEmail = newEmail.trim().toLowerCase();
+    setEmailError('');
+    setStatusNotice('');
+
+    if (!trimmedEmail || !emailPassword) {
+      setEmailError('Email baru dan password saat ini wajib diisi.');
+      return;
+    }
+
+    if (user?.email && trimmedEmail === user.email.toLowerCase()) {
+      setEmailError('Email baru harus berbeda dari email saat ini.');
+      return;
+    }
+
+    setIsUpdatingEmail(true);
+    try {
+      const response = await fetch('/api/auth/change-email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ email: trimmedEmail, password: emailPassword }),
+      });
+      const result = await response.json().catch(() => null);
+      if (!response.ok || !result?.success) {
+        throw new Error(result?.message || 'Gagal memperbarui email.');
+      }
+      setStatusNotice(
+        result.message || 'Permintaan ubah email terkirim. Cek email untuk verifikasi.',
+      );
+      setNewEmail('');
+      setEmailPassword('');
+      setActiveDialog(null);
+      router.refresh();
+    } catch (error) {
+      setEmailError(error instanceof Error ? error.message : 'Gagal memperbarui email.');
+    } finally {
+      setIsUpdatingEmail(false);
+    }
+  };
+
+  const handleChangePassword = async () => {
+    setPasswordError('');
+    setStatusNotice('');
+
+    if (!currentPassword || !newPassword || !confirmNewPassword) {
+      setPasswordError('Semua field password wajib diisi.');
+      return;
+    }
+    if (newPassword.length < 8) {
+      setPasswordError('Password baru minimal 8 karakter.');
+      return;
+    }
+    if (newPassword !== confirmNewPassword) {
+      setPasswordError('Konfirmasi password baru tidak sesuai.');
+      return;
+    }
+
+    setIsUpdatingPassword(true);
+    try {
+      const response = await fetch('/api/auth/change-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ currentPassword, newPassword }),
+      });
+      const result = await response.json().catch(() => null);
+      if (!response.ok || !result?.success) {
+        throw new Error(result?.message || 'Gagal memperbarui password.');
+      }
+      setStatusNotice(result.message || 'Password berhasil diperbarui.');
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmNewPassword('');
+      setActiveDialog(null);
+      router.refresh();
+    } catch (error) {
+      setPasswordError(error instanceof Error ? error.message : 'Gagal memperbarui password.');
+    } finally {
+      setIsUpdatingPassword(false);
+    }
+  };
 
   const allSettings = [
     {
@@ -174,6 +326,10 @@ export default function ProfileForm({ user }: ProfileFormProps) {
               <div>
                 <h3>Keamanan Akun</h3>
                 <p>
+              {activeDialog === 'email' &&
+                'Masukkan password untuk mengonfirmasi perubahan email.'}
+              {activeDialog === 'password' &&
+                'Masukkan password saat ini untuk melanjutkan.'}
                   Jaga kerahasiaan email dan password. Jangan membagikan
                   informasi login kepada orang lain.
                 </p>
@@ -203,6 +359,41 @@ export default function ProfileForm({ user }: ProfileFormProps) {
                 <p>Versi aplikasi: Informasi belum tersedia.</p>
               </div>
             </article>
+          
+            <article className="profile-guide-item">
+              <div style={{ width: "100%" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, marginBottom: 8 }}>
+                  <h3 style={{ margin: 0 }}>Riwayat Aktivitas Akun</h3>
+                  <button type="button" className="profile-dialog-cancel" style={{ minHeight: 32, padding: "4px 12px", fontSize: 12 }} onClick={() => setLogsReloadKey((k) => k + 1)} disabled={loadingLogs}>
+                    {loadingLogs ? 'Memuat...' : 'Muat Ulang'}
+                  </button>
+                </div>
+                {loadingLogs && <p>Memuat catatan aktivitas dari database...</p>}
+                {!loadingLogs && logsError && <p className="profile-dialog-warning">{logsError}</p>}
+                {!loadingLogs && !logsError && activityLogs.length === 0 && (
+                  <p>Belum ada catatan aktivitas tersimpan di database.</p>
+                )}
+                {!loadingLogs && !logsError && activityLogs.length > 0 && (
+                  <>
+                    <ul style={{ display: "grid", gap: 8, padding: 0, margin: 0, listStyle: "none" }}>
+                      {(showAllLogs ? activityLogs : activityLogs.slice(0, 4)).map((item) => (
+                        <li key={item.id} style={{ padding: "10px 12px", border: "1px solid #e2e8f0", borderRadius: 10 }}>
+                          <div style={{ fontWeight: 600, fontSize: 14 }}>{item.description}</div>
+                          <div style={{ fontSize: 12, color: "#64748b", marginTop: 2 }}>
+                            {item.action} ? {item.actor_email || 'Akun'} ? {new Date(item.created_at).toLocaleString('id-ID')}
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                    {activityLogs.length > 4 && (
+                      <button type="button" className="profile-dialog-cancel" style={{ marginTop: 10 }} onClick={() => setShowAllLogs((v) => !v)}>
+                        {showAllLogs ? 'Tampilkan Lebih Sedikit' : `Tampilkan Semua (${activityLogs.length})`}
+                      </button>
+                    )}
+                  </>
+                )}
+              </div>
+            </article>
           </div>
 
         </div>
@@ -212,6 +403,9 @@ export default function ProfileForm({ user }: ProfileFormProps) {
         <div className="profile-section-content">
           <div className="profile-section-heading">
             <h2>Pengaturan Akun</h2>
+            {statusNotice && (
+              <p className="profile-dialog-notice">{statusNotice}</p>
+            )}
             <p>Kelola informasi dan keamanan akunmu.</p>
           </div>
 
@@ -262,71 +456,100 @@ export default function ProfileForm({ user }: ProfileFormProps) {
         <div
           className="profile-dialog-overlay"
           onClick={() => {
-            if (!isLoggingOut && !isDeletingAccount) {
+            if (!isLoggingOut && !isDeletingAccount && !isUpdatingEmail && !isUpdatingPassword) {
               setActiveDialog(null);
-              setLogoutError('');
-              setDeleteError('');
+              resetDialogStates();
             }
           }}
         >
-          <div
-            className="profile-dialog"
-            onClick={(event) => event.stopPropagation()}
-            role="dialog"
-            aria-modal="true"
-          >
+          <div className="profile-dialog" onClick={(e) => e.stopPropagation()}>
             <h3>
-              {activeDialog === 'email' && 'Konfirmasi Perubahan Email'}
-              {activeDialog === 'password' && 'Konfirmasi Password'}
+              {activeDialog === 'email' && 'Ubah Email'}
+              {activeDialog === 'password' && 'Ubah Password'}
               {activeDialog === 'logout' && 'Konfirmasi Keluar'}
               {activeDialog === 'delete' && 'Konfirmasi Hapus Akun'}
             </h3>
 
             <p>
               {activeDialog === 'email' &&
-                'Masukkan password untuk mengonfirmasi perubahan email.'}
+                'Masukkan email baru dan password saat ini untuk mengonfirmasi.'}
               {activeDialog === 'password' &&
-                'Masukkan password saat ini untuk melanjutkan.'}
+                'Masukkan password saat ini serta password baru (minimal 8 karakter).'}
               {activeDialog === 'logout' &&
                 'Apakah kamu yakin ingin keluar dari akun?'}
               {activeDialog === 'delete' &&
                 'Penghapusan akun bersifat permanen dan tidak dapat dibatalkan. Masukkan email dan password untuk konfirmasi.'}
             </p>
 
-            {activeDialog === 'delete' && (
-              <input
-                type="email"
-                placeholder="Email akun"
-                className="profile-dialog-input"
-                value={deleteEmail}
-                onChange={(event) => setDeleteEmail(event.target.value)}
-              />
+            {activeDialog === 'email' && (
+              <>
+                <input
+                  type="email"
+                  placeholder="Email baru"
+                  className="profile-dialog-input"
+                  value={newEmail}
+                  onChange={(event) => setNewEmail(event.target.value)}
+                />
+                <input
+                  type="password"
+                  placeholder="Password saat ini"
+                  className="profile-dialog-input"
+                  value={emailPassword}
+                  onChange={(event) => setEmailPassword(event.target.value)}
+                />
+                {emailError && <p className="profile-dialog-warning">{emailError}</p>}
+              </>
             )}
 
-            {activeDialog !== 'logout' && (
-              <input
-                type="password"
-                placeholder="Password"
-                className="profile-dialog-input"
-                value={
-                  activeDialog === 'delete'
-                    ? deletePassword
-                    : undefined
-                }
-                onChange={
-                  activeDialog === 'delete'
-                    ? (event) => setDeletePassword(event.target.value)
-                    : undefined
-                }
-              />
+            {activeDialog === 'password' && (
+              <>
+                <input
+                  type="password"
+                  placeholder="Password saat ini"
+                  className="profile-dialog-input"
+                  value={currentPassword}
+                  onChange={(event) => setCurrentPassword(event.target.value)}
+                />
+                <input
+                  type="password"
+                  placeholder="Password baru"
+                  className="profile-dialog-input"
+                  value={newPassword}
+                  onChange={(event) => setNewPassword(event.target.value)}
+                />
+                <input
+                  type="password"
+                  placeholder="Konfirmasi password baru"
+                  className="profile-dialog-input"
+                  value={confirmNewPassword}
+                  onChange={(event) => setConfirmNewPassword(event.target.value)}
+                />
+                {passwordError && <p className="profile-dialog-warning">{passwordError}</p>}
+              </>
+            )}
+
+            {activeDialog === 'delete' && (
+              <>
+                <input
+                  type="email"
+                  placeholder="Email akun"
+                  className="profile-dialog-input"
+                  value={deleteEmail}
+                  onChange={(event) => setDeleteEmail(event.target.value)}
+                />
+                <input
+                  type="password"
+                  placeholder="Password"
+                  className="profile-dialog-input"
+                  value={deletePassword}
+                  onChange={(event) => setDeletePassword(event.target.value)}
+                />
+              </>
             )}
 
             {activeDialog === 'logout' && logoutError && (
-              <p className="profile-dialog-warning">
-                {logoutError}
-              </p>
+              <p className="profile-dialog-warning">{logoutError}</p>
             )}
-
             {activeDialog === 'delete' && deleteError && (
               <p className="profile-dialog-warning">{deleteError}</p>
             )}
@@ -334,44 +557,33 @@ export default function ProfileForm({ user }: ProfileFormProps) {
             <div className="profile-dialog-actions">
               <button
                 type="button"
-                className="profile-button-secondary"
-                disabled={isLoggingOut || isDeletingAccount}
+                className="profile-dialog-cancel"
+                disabled={isLoggingOut || isDeletingAccount || isUpdatingEmail || isUpdatingPassword}
                 onClick={() => {
                   setActiveDialog(null);
-                  setLogoutError('');
-                  setDeleteError('');
+                  resetDialogStates();
                 }}
               >
                 Batal
               </button>
-
               <button
                 type="button"
-                className="profile-button-primary"
-                disabled={isLoggingOut || isDeletingAccount}
+                className="profile-dialog-confirm"
+                disabled={isLoggingOut || isDeletingAccount || isUpdatingEmail || isUpdatingPassword}
                 onClick={() => {
-                  if (activeDialog === 'logout') {
-                    void handleLogout();
-                    return;
-                  }
-
-                  if (activeDialog === 'delete') {
-                    void handleDeleteAccount();
-                    return;
-                  }
-
-                  setActiveDialog(null);
+                  if (activeDialog === 'email') return void handleChangeEmail();
+                  if (activeDialog === 'password') return void handleChangePassword();
+                  if (activeDialog === 'logout') return void handleLogout();
+                  if (activeDialog === 'delete') return void handleDeleteAccount();
                 }}
               >
-                {activeDialog === 'logout'
-                  ? isLoggingOut
-                    ? 'Sedang Keluar...'
-                    : 'Keluar'
-                  : activeDialog === 'delete'
-                    ? isDeletingAccount
-                      ? 'Menghapus...'
-                      : 'Hapus Akun'
-                    : 'Tutup'}
+                {activeDialog === 'email'
+                  ? isUpdatingEmail ? 'Menyimpan...' : 'Simpan Email'
+                  : activeDialog === 'password'
+                    ? isUpdatingPassword ? 'Menyimpan...' : 'Simpan Password'
+                    : activeDialog === 'logout'
+                      ? isLoggingOut ? 'Sedang Keluar...' : 'Keluar'
+                      : isDeletingAccount ? 'Menghapus...' : 'Hapus Akun'}
               </button>
             </div>
           </div>

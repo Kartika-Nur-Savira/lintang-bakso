@@ -116,7 +116,15 @@ export default function ShoppingList({
   }, [previewMode]);
 
   useEffect(() => {
-    void loadHistory();
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (!cancelled) {
+        void loadHistory();
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [loadHistory]);
 
   const handleConfirmDeleteHistory = async () => {

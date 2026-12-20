@@ -101,12 +101,31 @@ export default function SalesSummary({
 }: SalesSummaryProps) {
   const hasData = Boolean(data && data.sales.length > 0);
 
-  const topMenu =
+  const aggregatedTopMenu =
     hasData && data
-      ? data.sales.reduce((top, current) =>
-          current.quantity > top.quantity ? current : top,
-        )
+      ? (() => {
+          const totals = new Map<string, { menuName: string; quantity: number }>();
+          for (const item of data.sales) {
+            const qty = Number(item.quantity) || 0;
+            if (qty <= 0) continue;
+            const key = item.menuId || item.menuName;
+            const prev = totals.get(key);
+            totals.set(key, {
+              menuName: item.menuName,
+              quantity: (prev?.quantity ?? 0) + qty,
+            });
+          }
+          let best: { menuName: string; quantity: number } | null = null;
+          for (const entry of totals.values()) {
+            if (!best || entry.quantity > best.quantity) {
+              best = entry;
+            }
+          }
+          return best;
+        })()
       : null;
+
+  const topMenu = data?.summary?.topMenu ?? aggregatedTopMenu;
 
   const summaryData = [
     {

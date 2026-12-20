@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 import { apiError, apiSuccess, requireRole } from '@/lib/api-helpers';
+import { recordActivity } from '@/lib/services/activity-log.service';
 import type {
   MenuCategory,
   SalesUploadDetail,
@@ -224,6 +225,15 @@ export async function DELETE(
         500,
       );
     }
+    await recordActivity(auth.supabase, {
+      actorId: auth.user.id,
+      actorEmail: auth.user.email ?? null,
+      actorRole: auth.user.role ?? null,
+      action: 'sales_batch_deleted',
+      entityType: 'sales',
+      description: 'Menghapus batch data CSV penjualan.',
+    });
+
 
     return apiSuccess(
       { batchId, fileName: existing.file_name },

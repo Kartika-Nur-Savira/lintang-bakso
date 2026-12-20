@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 import { apiError, apiSuccess, requireRole } from '@/lib/api-helpers';
+import { recordActivity } from '@/lib/services/activity-log.service';
 import { createAdminClient } from '@/lib/supabase/admin';
 
 type RouteContext = {
@@ -86,6 +87,15 @@ export async function DELETE(
         500,
       );
     }
+    await recordActivity(auth.supabase, {
+      actorId: auth.user.id,
+      actorEmail: auth.user.email ?? null,
+      actorRole: auth.user.role ?? null,
+      action: 'staff_deleted',
+      entityType: 'staff',
+      description: 'Menghapus akun Kitchen Staff.',
+    });
+
 
     return apiSuccess(
       { id: staffId, name: target.full_name },

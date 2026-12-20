@@ -1,3 +1,9 @@
+export interface TopMenuSummary {
+  menuId: string;
+  menuName: string;
+  quantity: number;
+}
+
 
 /* =========================================================
    1. AUTHENTICATION & USER
@@ -70,6 +76,7 @@ export interface SaleItem {
 export interface SalesSummary {
   totalRevenue: number;
   totalPortions: number;
+  topMenu?: TopMenuSummary | null;
 }
 
 export interface SalesData {

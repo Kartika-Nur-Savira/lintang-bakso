@@ -152,6 +152,28 @@ export async function GET(request: NextRequest) {
       });
     }
 
+    const menuTotals = new Map<string, { menuId: string; menuName: string; quantity: number }>();
+    for (const item of allSales) {
+      if (item.quantity <= 0) continue;
+      const key = item.menuId || item.menuName;
+      const existing = menuTotals.get(key);
+      if (existing) {
+        existing.quantity += item.quantity;
+      } else {
+        menuTotals.set(key, {
+          menuId: item.menuId,
+          menuName: item.menuName,
+          quantity: item.quantity,
+        });
+      }
+    }
+    let topMenu: { menuId: string; menuName: string; quantity: number } | null = null;
+    for (const entry of menuTotals.values()) {
+      if (!topMenu || entry.quantity > topMenu.quantity) {
+        topMenu = entry;
+      }
+    }
+
     const isPaginated = page !== undefined || limit !== undefined;
     const resolvedPage = page ?? 1;
     const resolvedLimit = limit ?? 20;
@@ -167,6 +189,7 @@ export async function GET(request: NextRequest) {
       summary: {
         totalRevenue,
         totalPortions,
+        topMenu,
       },
       sales,
     };

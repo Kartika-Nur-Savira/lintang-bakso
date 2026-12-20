@@ -958,7 +958,7 @@ export async function processSalesUpload({
   let menuNameIdx = hasHeader
     ? findHeaderIndex(headerRow, MENU_NAME_HEADERS)
     : HEADERLESS_MENU_NAME_IDX;
-  let menuCodeIdx = hasHeader
+  const menuCodeIdx = hasHeader
     ? findHeaderIndex(headerRow, MENU_CODE_HEADERS)
     : -1;
   let quantityIdx = hasHeader

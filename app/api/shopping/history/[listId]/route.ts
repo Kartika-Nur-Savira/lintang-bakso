@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 import { apiError, apiSuccess, requireRole } from '@/lib/api-helpers';
+import { recordActivity } from '@/lib/services/activity-log.service';
 
 type RouteContext = {
   params: Promise<{ listId: string }>;
@@ -64,6 +65,15 @@ export async function DELETE(
         500,
       );
     }
+    await recordActivity(auth.supabase, {
+      actorId: auth.user.id,
+      actorEmail: auth.user.email ?? null,
+      actorRole: auth.user.role ?? null,
+      action: 'shopping_history_deleted',
+      entityType: 'smart_shopping',
+      description: 'Menghapus riwayat daftar Smart Belanja.',
+    });
+
 
     return apiSuccess(
       { id: existing.id, purchaseDate: existing.purchase_date },

@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 import { apiError, apiSuccess, requireRole } from '@/lib/api-helpers';
+import { recordActivity } from '@/lib/services/activity-log.service';
 
 export async function POST(request: NextRequest) {
   const auth = await requireRole(['owner', 'kitchen_staff']);
@@ -75,6 +76,14 @@ export async function POST(request: NextRequest) {
         500,
       );
     }
+    await recordActivity(auth.supabase, {
+      actorId: auth.user.id,
+      actorEmail: auth.user.email ?? null,
+      actorRole: auth.user.role ?? null,
+      action: 'shopping_completed',
+      entityType: 'smart_shopping',
+      description: 'Menyelesaikan daftar Smart Belanja dan memindahkan riwayat belanja.',
+    });
 
     return apiSuccess(
       {

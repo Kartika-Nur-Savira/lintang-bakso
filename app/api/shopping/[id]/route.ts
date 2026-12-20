@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 import { apiError, apiSuccess, requireRole } from '@/lib/api-helpers';
+import { recordActivity } from '@/lib/services/activity-log.service';
 import type {
   BomMenuSource,
   PurchaseUnit,
@@ -390,6 +391,15 @@ export async function PATCH(
       id: itemId,
       isPurchased,
     };
+    await recordActivity(auth.supabase, {
+      actorId: auth.user.id,
+      actorEmail: auth.user.email ?? null,
+      actorRole: auth.user.role ?? null,
+      action: 'shopping_item_updated',
+      entityType: 'smart_shopping',
+      description: 'Memperbarui status/item pada Smart Belanja.',
+    });
+
 
     return apiSuccess(result, 'Status pembelian berhasil diperbarui', 200);
   } catch (error) {

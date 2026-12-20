@@ -15,7 +15,7 @@ import type { ForecastingData, SalesData } from '@/lib/types';
 import { formatCurrency } from '@/lib/utils';
 
 function normalizeMenuName(value: string) {
-  return value.trim().toLowerCase();
+  return value.normalize('NFKC').trim().toLowerCase().replace(/\s+/g, ' ');
 }
 
 function formatDate(value: string) {
@@ -59,19 +59,9 @@ function ForecastMenuDetailPageContent() {
       setErrorMessage('');
       setSalesError('');
 
-      const today = new Date();
-      const startDate = new Date(today);
-      startDate.setDate(startDate.getDate() - 29);
-
-      const startDateString = getLocalDateString(startDate);
-      const endDateString = getLocalDateString(today);
-
       const [forecastResult, salesResult] = await Promise.allSettled([
         getForecasting(7),
-        getSales({
-          startDate: startDateString,
-          endDate: endDateString,
-        }),
+        getSales(),
       ]);
 
       if (cancelled) return;
@@ -124,14 +114,37 @@ function ForecastMenuDetailPageContent() {
     [forecastData, normalizedMenuName],
   );
 
-  const actualSales = useMemo(
-    () =>
-      salesData?.sales.filter(
-        (sale) =>
-          normalizeMenuName(sale.menuName) === normalizedMenuName,
-      ) ?? [],
-    [salesData, normalizedMenuName],
+  const targetMenuIds = useMemo(
+    () => new Set(forecastItems.map((item) => item.menuId).filter(Boolean)),
+    [forecastItems],
   );
+
+  const actualSales = useMemo(() => {
+    const allSales = salesData?.sales ?? [];
+    if (allSales.length === 0) return [];
+
+    const menuSales = allSales.filter(
+      (sale) =>
+        normalizeMenuName(sale.menuName) === normalizedMenuName ||
+        (Boolean(sale.menuId) && targetMenuIds.has(sale.menuId)),
+    );
+
+    if (menuSales.length === 0) return [];
+
+    const latestSaleDate = menuSales.reduce(
+      (maxDate, sale) => (sale.date > maxDate ? sale.date : maxDate),
+      menuSales[0].date,
+    );
+
+    const anchor = new Date(`${latestSaleDate.slice(0, 10)}T00:00:00`);
+    const cutoff = new Date(anchor);
+    cutoff.setDate(cutoff.getDate() - 29);
+    const cutoffString = getLocalDateString(cutoff);
+
+    return menuSales.filter(
+      (sale) => sale.date >= cutoffString && sale.date <= latestSaleDate,
+    );
+  }, [salesData, normalizedMenuName, targetMenuIds]);
 
   const actualQuantity = actualSales.reduce(
     (total, sale) => total + sale.quantity,

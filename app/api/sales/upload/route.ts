@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 import { apiError, apiSuccess, requireRole } from '@/lib/api-helpers';
+import { recordActivity } from '@/lib/services/activity-log.service';
 import {
   processSalesUpload,
   UploadServiceError,
@@ -53,6 +54,14 @@ export async function POST(request: NextRequest) {
       userId: auth.user.id,
       file: validation.data.file,
       reportDate: validation.data.reportDate,
+    });
+    await recordActivity(auth.supabase, {
+      actorId: auth.user.id,
+      actorEmail: auth.user.email ?? null,
+      actorRole: auth.user.role ?? null,
+      action: 'sales_csv_uploaded',
+      entityType: 'sales',
+      description: 'Mengunggah file CSV laporan penjualan APOS.',
     });
 
     return apiSuccess(result, 'Laporan APOS berhasil diproses', 200);

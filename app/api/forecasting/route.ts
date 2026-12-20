@@ -452,12 +452,13 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    let { data: latestRun, error: runError } = await supabase
+    const { data: initialLatestRun, error: runError } = await supabase
       .from('forecast_runs')
       .select('id, generated_at, model_used, horizon_days')
       .order('generated_at', { ascending: false })
       .limit(1)
       .maybeSingle();
+    let latestRun = initialLatestRun;
 
     if (runError) {
       console.error(

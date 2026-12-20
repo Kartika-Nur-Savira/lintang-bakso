@@ -7150,3 +7150,87 @@
     width: 100%;
   }
 }
+/* === Dialog Actions & State Hijau (Ubah Email / Password) === */
+.profile-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.profile-dialog-cancel,
+.profile-dialog-confirm {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 9px 16px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.08s ease;
+}
+
+.profile-dialog-cancel {
+  background-color: #ffffff;
+  color: #334155;
+  border: 1.5px solid #cbd5e1;
+}
+
+.profile-dialog-cancel:hover:not(:disabled) {
+  background-color: #f8fafc;
+  border-color: #94a3b8;
+  color: #0f172a;
+}
+
+.profile-dialog-cancel:active:not(:disabled) {
+  transform: scale(0.98);
+  background-color: #f1f5f9;
+}
+
+.profile-dialog-confirm {
+  background-color: #ffffff;
+  color: #0f172a;
+  border: 1.5px solid #0f172a;
+}
+
+.profile-dialog-confirm:hover:not(:disabled) {
+  background-color: #f0fdf4;
+  border-color: #16a34a;
+  color: #15803d;
+}
+
+/* Saat ditekan / sedang menyimpan -> hijau */
+.profile-dialog-confirm:active:not(:disabled),
+.profile-dialog-confirm.is-submitting,
+.profile-dialog-confirm.is-saving,
+.profile-dialog-confirm.is-loading,
+.profile-dialog-confirm[aria-busy="true"] {
+  transform: scale(0.98);
+  background-color: #16a34a;
+  border-color: #15803d;
+  color: #ffffff;
+}
+
+/* Saat berhasil disimpan -> tetap hijau */
+.profile-dialog-confirm.is-success,
+.profile-dialog-confirm.is-saved {
+  background-color: #15803d;
+  border-color: #166534;
+  color: #ffffff;
+}
+
+.profile-dialog-cancel:disabled,
+.profile-dialog-confirm:disabled {
+  opacity: 0.75;
+  cursor: not-allowed;
+}
+
+.profile-dialog-cancel:focus-visible,
+.profile-dialog-confirm:focus-visible {
+  outline: 2px solid #22c55e;
+  outline-offset: 2px;
+}

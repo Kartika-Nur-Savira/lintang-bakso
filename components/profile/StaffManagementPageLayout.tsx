@@ -124,20 +124,22 @@ export default function StaffManagementPageLayout({
       setFormError('Password minimal 8 karakter.');
       return;
     }
-
-    void photoFile;
+    const trimmedName = name.trim();
+    const trimmedEmail = email.trim().toLowerCase();
 
     try {
       setSubmitting(true);
+      const formData = new FormData();
+      formData.append('name', trimmedName);
+      formData.append('email', trimmedEmail);
+      formData.append('password', password);
+      if (photoFile) {
+        formData.append('avatar', photoFile);
+      }
+
       const response = await fetch('/api/staff', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({
-          name: name.trim(),
-          email: email.trim(),
-          password,
-        }),
+        body: formData,
       });
       const result = await response.json().catch(() => null);
       if (!response.ok || !result?.success) {

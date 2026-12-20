@@ -248,7 +248,7 @@ export async function GET(request: NextRequest) {
 
     const prevDate = addDaysToIsoDate(targetList.purchase_date, -1);
 
-    const [itemsResult, historyResult, stockInputsResult] = await Promise.all([
+    const [itemsResult, historyResult] = await Promise.all([
       auth.supabase
         .from('purchase_list_items')
         .select(

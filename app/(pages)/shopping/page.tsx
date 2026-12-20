@@ -28,7 +28,7 @@ import {
   type ForecastHorizonDays,
 } from '@/lib/forecast-horizon';
 
-import type { ApiResponseMeta } from '@/lib/api';
+import type { } from '@/lib/api';
 
 export default function ShoppingPage() {
   const { sidebarOpen, toggleSidebar, setSidebarOpen } = useSidebar();
@@ -42,8 +42,6 @@ export default function ShoppingPage() {
   const [inventoryData, setInventoryData] =
     useState<InventoryItem[]>([]);
 
-  const [meta, setMeta] =
-    useState<ApiResponseMeta | undefined>();
 
   const [isLoading, setIsLoading] = useState(true);
   const [isRecalculating, setIsRecalculating] = useState(false);
@@ -68,7 +66,6 @@ export default function ShoppingPage() {
       // Daftar belanja
       if (shoppingResult.status === 'fulfilled') {
         setShoppingData(shoppingResult.value.data);
-        setMeta(shoppingResult.value.meta);
       } else {
         setErrorMessage(
           shoppingResult.reason instanceof Error

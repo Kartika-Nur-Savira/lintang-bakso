@@ -65,11 +65,6 @@ export default function StockManager({
   const [statusFilter, setStatusFilter] = useState<StockStatusFilter>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [bannerMessage, setBannerMessage] = useState('');
-  const [todayDate, setTodayDate] = useState('');
-
-  useEffect(() => {
-    setTodayDate(new Date().toLocaleDateString('en-CA'));
-  }, []);
 
   // Modal 1: Edit / Input Stok Fisik per Bahan Baku
   const [editTarget, setEditTarget] = useState<InventoryItem | null>(null);
@@ -193,7 +188,7 @@ export default function StockManager({
 
   const openEditModal = (ingredient: InventoryItem) => {
     setEditTarget(ingredient);
-    setEditDate(todayDate || new Date().toLocaleDateString('en-CA'));
+    setEditDate(new Date().toLocaleDateString('en-CA'));
     setEditDelta('');
     setEditMinStock(String(ingredient.minimumStock));
     setEditMenuIds(menuIdsByIngredient[ingredient.id] ?? []);
@@ -215,7 +210,7 @@ export default function StockManager({
   };
 
   const openBulkModal = () => {
-    setBulkDate(todayDate || new Date().toLocaleDateString('en-CA'));
+    setBulkDate(new Date().toLocaleDateString('en-CA'));
     setBulkSearch('');
     setBulkDeltas({});
     setBulkError('');

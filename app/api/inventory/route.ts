@@ -1,5 +1,6 @@
-import { NextRequest } from 'next/server';
+﻿import { NextRequest } from 'next/server';
 import { apiError, apiSuccess, requireRole } from '@/lib/api-helpers';
+import { recordActivity } from '@/lib/services/activity-log.service';
 import type {
   DailyInventoryInputResult,
   InventoryItem,
@@ -349,6 +350,15 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    await recordActivity(auth.supabase, {
+      actorId: auth.user.id,
+      actorEmail: auth.user.email ?? null,
+      actorRole: auth.user.role ?? null,
+      action: 'inventory_stock_added',
+      entityType: 'inventory',
+            description: `Input/penambahan stok bahan baku (${dedupedItems.length} item) pada ${stockDate}.`,
+    });
+
     const result: DailyInventoryInputResult = {
       recordedDate: stockDate,
       totalItemsUpdated: dedupedItems.length,
@@ -365,3 +375,5 @@ export async function POST(request: NextRequest) {
     );
   }
 }
+
+

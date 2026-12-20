@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 import { apiError, apiSuccess, requireRole } from '@/lib/api-helpers';
+import { recordActivity } from '@/lib/services/activity-log.service';
 import { isModeledSarimaxMenu } from '@/lib/constants';
 import { clampForecastHorizon } from '@/lib/forecast-horizon';
 import { generateShoppingListForDate } from '@/lib/services/purchasing.service';
@@ -165,6 +166,14 @@ export async function POST(request: NextRequest) {
       targetDate,
       runId: latestRun.id,
       predictedQtyByMenu,
+    });
+    await recordActivity(auth.supabase, {
+      actorId: auth.user.id,
+      actorEmail: auth.user.email ?? null,
+      actorRole: auth.user.role ?? null,
+      action: 'shopping_recalculated',
+      entityType: 'smart_shopping',
+      description: 'Menghitung ulang rekomendasi Smart Belanja.',
     });
 
     return apiSuccess(
