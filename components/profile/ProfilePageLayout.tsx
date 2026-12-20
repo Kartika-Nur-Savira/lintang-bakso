@@ -39,8 +39,9 @@ export default function ProfilePageLayout({
 
             <div className="profile-bottom-grid">
               <ProfileForm user={user} />
-              <ProfileActivity />
             </div>
+
+            <ProfileActivity />
           </div>
         </div>
       </main>

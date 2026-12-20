@@ -1,6 +1,6 @@
 'use client';
 
-import {useState, useEffect} from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   BookOpen,
@@ -45,53 +45,7 @@ export default function ProfileForm({ user }: ProfileFormProps) {
   const [isUpdatingPassword, setIsUpdatingPassword] = useState(false);
   const [passwordError, setPasswordError] = useState('');
   const [statusNotice, setStatusNotice] = useState('');
-  interface ActivityLogItem {
-    id: string;
-    actor_email: string | null;
-    actor_role: string | null;
-    action: string;
-    entity_type: string;
-    description: string;
-    created_at: string;
-  }
-  const [activityLogs, setActivityLogs] = useState<ActivityLogItem[]>([]);
-  const [loadingLogs, setLoadingLogs] = useState(false);
-  const [logsError, setLogsError] = useState('');
-  const [showAllLogs, setShowAllLogs] = useState(false);
-  const [logsReloadKey, setLogsReloadKey] = useState(0);
 
-  useEffect(() => {
-    if (activeSection !== 'guide') return;
-    const controller = new AbortController();
-    let active = true;
-
-    fetch('/api/activity-logs?limit=25', {
-      credentials: 'include',
-      signal: controller.signal,
-    })
-      .then(async (res) => {
-        const json = await res.json().catch(() => null);
-        if (!res.ok || !json?.success) {
-          throw new Error(json?.message || 'Gagal memuat riwayat aktivitas.');
-        }
-        if (active && Array.isArray(json.data)) {
-          setActivityLogs(json.data as ActivityLogItem[]);
-          setLogsError('');
-        }
-      })
-      .catch((err) => {
-        if (controller.signal.aborted || !active) return;
-        setLogsError(err instanceof Error ? err.message : 'Gagal memuat riwayat aktivitas.');
-      })
-      .finally(() => {
-        if (active) setLoadingLogs(false);
-      });
-
-    return () => {
-      active = false;
-      controller.abort();
-    };
-  }, [activeSection, logsReloadKey]);
 
   const resetDialogStates = () => {
     setLogoutError('');
@@ -360,40 +314,6 @@ export default function ProfileForm({ user }: ProfileFormProps) {
               </div>
             </article>
           
-            <article className="profile-guide-item">
-              <div style={{ width: "100%" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, marginBottom: 8 }}>
-                  <h3 style={{ margin: 0 }}>Riwayat Aktivitas Akun</h3>
-                  <button type="button" className="profile-dialog-cancel" style={{ minHeight: 32, padding: "4px 12px", fontSize: 12 }} onClick={() => setLogsReloadKey((k) => k + 1)} disabled={loadingLogs}>
-                    {loadingLogs ? 'Memuat...' : 'Muat Ulang'}
-                  </button>
-                </div>
-                {loadingLogs && <p>Memuat catatan aktivitas dari database...</p>}
-                {!loadingLogs && logsError && <p className="profile-dialog-warning">{logsError}</p>}
-                {!loadingLogs && !logsError && activityLogs.length === 0 && (
-                  <p>Belum ada catatan aktivitas tersimpan di database.</p>
-                )}
-                {!loadingLogs && !logsError && activityLogs.length > 0 && (
-                  <>
-                    <ul style={{ display: "grid", gap: 8, padding: 0, margin: 0, listStyle: "none" }}>
-                      {(showAllLogs ? activityLogs : activityLogs.slice(0, 4)).map((item) => (
-                        <li key={item.id} style={{ padding: "10px 12px", border: "1px solid #e2e8f0", borderRadius: 10 }}>
-                          <div style={{ fontWeight: 600, fontSize: 14 }}>{item.description}</div>
-                          <div style={{ fontSize: 12, color: "#64748b", marginTop: 2 }}>
-                            {item.action} ? {item.actor_email || 'Akun'} ? {new Date(item.created_at).toLocaleString('id-ID')}
-                          </div>
-                        </li>
-                      ))}
-                    </ul>
-                    {activityLogs.length > 4 && (
-                      <button type="button" className="profile-dialog-cancel" style={{ marginTop: 10 }} onClick={() => setShowAllLogs((v) => !v)}>
-                        {showAllLogs ? 'Tampilkan Lebih Sedikit' : `Tampilkan Semua (${activityLogs.length})`}
-                      </button>
-                    )}
-                  </>
-                )}
-              </div>
-            </article>
           </div>
 
         </div>
