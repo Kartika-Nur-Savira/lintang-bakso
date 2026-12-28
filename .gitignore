@@ -1,6 +1,4 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
-
-# dependencies
+# Dependencies
 /node_modules
 /.pnp
 .pnp.*
@@ -10,42 +8,44 @@
 !.yarn/releases
 !.yarn/versions
 
-# testing
+# Testing
 /coverage
 
-# next.js
+# Next.js & build outputs
 /.next/
 /out/
-
-# production
 /build
 
-# misc
-.DS_Store
+# TypeScript
+*.tsbuildinfo
+next-env.d.ts
+
+# Environment & credentials
+.env*
+cookie.txt
 *.pem
 
-# debug
+# Vercel
+.vercel
+
+# Logs & debug
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
-.env*
-
-# vercel
-.vercel
-
-# typescript
-*.tsbuildinfo
-next-env.d.ts
-
-tsconfig.tsbuildinfo
-
+# OS & backup files
+.DS_Store
+*.bak
 *.backup
+*.backup-*
 backups/
 diff-ai.txt
-.env*
 
+# Python & Data Science (untuk folder data-science/)
 __pycache__/
-*.pyc
+*.py[cod]
+.venv/
+venv/
+.ipynb_checkpoints/
+.pytest_cache/
