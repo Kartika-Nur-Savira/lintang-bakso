@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     'out/**',
     'build/**',
     'next-env.d.ts',
+    'data-science/**',
+    'scripts/**',
 
     'create-september-simulation.cjs',
     'simulate-forecast.cjs',
