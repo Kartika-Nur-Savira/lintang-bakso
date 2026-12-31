@@ -18,8 +18,8 @@ import {
 export default function LoginPage() {
   const router = useRouter();
 
-  const [identifier, setIdentifier] = useState("");
-  const [password, setPassword] = useState("");
+  const [identifier, setIdentifier] = useState("owner@baksolintang.com");
+  const [password, setPassword] = useState("owner123");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
